@@ -17,17 +17,15 @@
 	// Page resolution (pure, unit tested)
 	// ---------------------------------------------------------------------
 
-	// one path segment: letters, digits, "_", "-", "." - no leading dot,
-	// so "..", ".git" etc. are rejected
-	var SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/;
+	// relative path of "/"-separated segments of letters, digits, "_", "-"
+	// and "." - no leading dot per segment, so "..", ".git", "//host",
+	// "https:", "\", "%" etc. are rejected. One anchored regular expression,
+	// so static analysis (CodeQL) recognises the test as a sanitiser.
+	var SAFE_PATH = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$/;
+	var MAX_PATH_LENGTH = 200;
 
 	function isSafePath(path) {
-		if (typeof path !== 'string' || path.length === 0 || path.length > 200) {
-			return false;
-		}
-		return path.split('/').every(function (segment) {
-			return SEGMENT.test(segment);
-		});
+		return typeof path === 'string' && path.length <= MAX_PATH_LENGTH && SAFE_PATH.test(path);
 	}
 
 	/**
@@ -64,7 +62,11 @@
 		} else {
 			return 'README.md';
 		}
-		return isSafePath(path) ? path + '.md' : null;
+		// checked inline (not via isSafePath) so the guard is visible to CodeQL
+		if (path.length > MAX_PATH_LENGTH || !SAFE_PATH.test(path)) {
+			return null;
+		}
+		return path + '.md';
 	}
 
 	/**
@@ -924,13 +926,32 @@
 		});
 	}
 
-	function fetchText(path) {
-		// resolve against the page and refuse anything that leaves the origin
-		var url = new URL(path, global.location.href);
-		if (url.origin !== global.location.origin) {
+	/**
+	 * Resolves path against base (the page URL). Returns the URL string, or
+	 * null if it leaves the origin or - with confine - the directory of the
+	 * page (e.g. "/site/" for "https://example.org/site/index.html").
+	 */
+	function sameOriginUrl(path, base, confine) {
+		var dir = new URL('.', base);
+		var url = new URL(path, dir);
+		if (url.origin !== dir.origin) {
+			return null;
+		}
+		if (confine && url.pathname.indexOf(dir.pathname) !== 0) {
+			return null;
+		}
+		return url.href;
+	}
+
+	MarkdownPages.sameOriginUrl = sameOriginUrl;
+
+	function fetchText(path, confine) {
+		// refuse anything that leaves the origin (or, for pages, the site directory)
+		var href = sameOriginUrl(path, global.location.href, confine);
+		if (href === null) {
 			return Promise.resolve(null);
 		}
-		return fetch(url.href, { credentials: 'same-origin' }).then(function (response) {
+		return fetch(href, { credentials: 'same-origin' }).then(function (response) {
 			return response.ok ? response.text() : null;
 		});
 	}
@@ -956,13 +977,13 @@
 	}
 
 	function renderMain(page) {
-		var request = page ? fetchText(pageSource(page, MarkdownPages.homeUrl)) : Promise.resolve(null);
+		var request = page ? fetchText(pageSource(page, MarkdownPages.homeUrl), true) : Promise.resolve(null);
 		return request.then(function (markdown) {
 			if (markdown !== null) {
 				return markdown;
 			}
 			page = '404.md';
-			return fetchText('404.md').then(function (notFound) {
+			return fetchText('404.md', true).then(function (notFound) {
 				return notFound !== null ? notFound : '# Page not found\n\nThe requested page does not exist.';
 			});
 		}).then(function (markdown) {
@@ -986,7 +1007,7 @@
 	}
 
 	function renderRegion(file, selector) {
-		return fetchText(file).then(function (markdown) {
+		return fetchText(file, true).then(function (markdown) {
 			if (markdown) {
 				render(selector, markdown, file);
 			}
