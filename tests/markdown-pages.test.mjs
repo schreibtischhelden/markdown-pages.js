@@ -67,6 +67,56 @@ test('isSafePath accepts nested relative paths only', () => {
 	bad.forEach((p) => assert.equal(isSafePath(p), false, p));
 });
 
+test('resolvePage rejects encoded and scheme-based variants', async (t) => {
+	const attacks = [
+		'?page=%2F%2Fevil.example%2Fx',      // encoded protocol-relative
+		'?%2F%2Fevil.example',
+		'?page=%5C%5Cevil.example',          // encoded backslashes
+		'?page=..%2Fsecret',
+		'?page=%2e%2e/secret',               // encoded dots
+		'?data:text/plain,x',
+		'?javascript=alert(1)',              // key "javascript", value with "("
+		'?page=a/b?c',
+		'?page=a#b',
+		'?page=%252e%252e',                  // double encoding stays literal "%"
+	];
+	for (const search of attacks) {
+		await t.test(search, () => {
+			assert.equal(resolvePage(search), null);
+		});
+	}
+});
+
+test('every resolved page stays in the site directory on the same origin', () => {
+	// Arrange
+	const { sameOriginUrl } = sandbox.MarkdownPages;
+	const base = 'https://example.test/site/index.html?page=x';
+	const searches = ['', '?page=a', '?docs=guide/setup', '?about', '?page=v1.2-notes'];
+
+	// Act + Assert
+	for (const search of searches) {
+		const href = sameOriginUrl(resolvePage(search), base, true);
+		assert.ok(href.startsWith('https://example.test/site/'), href);
+	}
+});
+
+test('sameOriginUrl refuses other origins and, when confined, other directories', () => {
+	// Arrange
+	const { sameOriginUrl } = sandbox.MarkdownPages;
+	const base = 'https://example.test/site/index.html';
+
+	// Act + Assert
+	assert.equal(sameOriginUrl('pages/a.md', base, true), 'https://example.test/site/pages/a.md');
+	assert.equal(sameOriginUrl('menu.json', base, false), 'https://example.test/site/menu.json');
+	assert.equal(sameOriginUrl('/menu.json', base, false), 'https://example.test/menu.json');
+	assert.equal(sameOriginUrl('/menu.json', base, true), null);
+	assert.equal(sameOriginUrl('../secret.md', base, true), null);
+	assert.equal(sameOriginUrl('//evil.example/x', base, false), null);
+	assert.equal(sameOriginUrl('https://evil.example/x', base, false), null);
+	assert.equal(sameOriginUrl('javascript:alert(1)', base, false), null);
+	assert.equal(sameOriginUrl('data:text/plain,x', base, false), null);
+});
+
 test('isSafeHeadingId keeps generated heading ids except reserved library globals', () => {
 	const { isSafeHeadingId } = sandbox.MarkdownPages;
 	// ids DOMPurify would drop as document properties, but safe on headings
