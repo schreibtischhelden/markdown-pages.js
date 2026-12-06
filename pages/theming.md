@@ -43,11 +43,24 @@ This site uses the optional documentation theme `assets/docs.css` + `assets/docs
 
 - top bar with logo, search, theme toggle and repository link (`header.md`)
 - navigation on the left from `menu.json` (`<nav data-mdp-menu="tree" data-mdp-menu-toc>` in `index.html`), with the sections of the current page below its menu item and the visible section highlighted
-- previous/next links and an "Edit this page" link (`EDIT_BASE` in `docs.js`)
+- previous/next links and an "Edit this page" link (`<meta name="mdp-edit-base" content="…">` in `index.html`, see below)
 - full-text search over all pages in `menu.json` – press `/` to focus it
 - mobile navigation below 960px
 
-To reuse it, copy `index.html`, `header.md`, `assets/docs.css` and `assets/docs.js` and adapt texts and links.
+To reuse it, copy `index.html` and `header.md` and adapt texts and links; `assets/docs.css` and `assets/docs.js` can be used unchanged (see [Use in other projects](?page=use-in-projects#documentation-theme)).
+
+The target of the "Edit this page" link is read from a meta element in the `<head>`; the file name of the page is appended to it:
+
+```html
+<meta name="mdp-edit-base" content="https://github.com/example/example-docs/edit/main/">
+```
+
+| `content` | "Edit this page" |
+| :--- | :--- |
+| element missing | no link |
+| `""` (empty) | no link |
+| `https:` URL, or a URL on the same origin (e.g. relative) | link to `content` + file name |
+| anything else (`http:`, `javascript:`, `data:` …) | no link, warning in the console |
 
 ## CSS classes
 

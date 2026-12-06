@@ -118,7 +118,15 @@ The project always uses exactly the commit recorded in it – an update only hap
 
 ## Documentation theme
 
-The theme of this site can be used as well: load `lib/markdown-pages/assets/docs.css` and use the layout of [index.html](https://github.com/schreibtischhelden/markdown-pages.js/blob/main/index.html) with `header.md` as a template. Copy `assets/docs.js` into the project, because `EDIT_BASE` (the "Edit this page" link) points to this repository – set it to your repository or to `''`.
+The theme of this site can be used as well: load `lib/markdown-pages/assets/docs.css` and use the layout of [index.html](https://github.com/schreibtischhelden/markdown-pages.js/blob/main/index.html) with `header.md` as a template, and load `lib/markdown-pages/assets/docs.js` unchanged, so it is updated together with the submodule.
+
+The "Edit this page" link is set with a meta element in the `<head>` of your `index.html`; the file name of the page is appended to its `content`:
+
+```html
+<meta name="mdp-edit-base" content="https://github.com/example/example-docs/edit/main/">
+```
+
+Without this element, or with `content=""`, there is no link. Only `https:` URLs and URLs on the same origin (for example relative ones) are accepted; any other value is ignored with a warning in the browser console.
 
 ## Alternatives
 

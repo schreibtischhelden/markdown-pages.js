@@ -6,9 +6,6 @@
 (function () {
 	'use strict';
 
-	// link target for "edit this page"; set to '' to hide the link
-	var EDIT_BASE = 'https://github.com/schreibtischhelden/markdown-pages.js/edit/main/';
-
 	function currentFile() {
 		return window.MarkdownPages ? window.MarkdownPages.resolvePage(window.location.search) : null;
 	}
@@ -89,15 +86,45 @@
 
 	// ---------------------------------------------------------- edit link
 
+	// Link target for "edit this page", set in <head>:
+	//   <meta name="mdp-edit-base" content="https://github.com/user/repo/edit/main/">
+	// The file name of the page is appended. A missing element or an empty
+	// value hides the link. Only https: URLs and URLs on the same origin
+	// (e.g. relative ones) are accepted, anything else (javascript:, http:,
+	// data: …) is ignored with a warning.
+	var editBase;
+
+	function readEditBase() {
+		var meta = document.querySelector('meta[name="mdp-edit-base"]');
+		var value = meta ? (meta.getAttribute('content') || '').trim() : '';
+		if (!value) {
+			return '';
+		}
+		var url = null;
+		try {
+			url = new URL(value, window.location.href);
+		} catch (error) {
+			// invalid URL, rejected below
+		}
+		if (!url || (url.protocol !== 'https:' && (url.origin === 'null' || url.origin !== window.location.origin))) {
+			console.warn('markdown-pages docs.js: ignoring <meta name="mdp-edit-base">, only https: or same-origin URLs are allowed:', value);
+			return '';
+		}
+		return value;
+	}
+
 	function addEditLink() {
+		if (editBase === undefined) {
+			editBase = readEditBase();
+		}
 		var file = currentFile();
 		var main = document.querySelector('main');
-		if (!EDIT_BASE || !file || !main || file === '404.md') {
+		if (!editBase || !file || !main || file === '404.md') {
 			return;
 		}
 		var a = document.createElement('a');
 		a.className = 'docs-edit';
-		a.setAttribute('href', EDIT_BASE + file);
+		a.setAttribute('href', editBase + file);
 		a.setAttribute('rel', 'noopener noreferrer');
 		a.textContent = '✎ Edit this page';
 		main.insertBefore(a, main.firstChild);
