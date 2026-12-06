@@ -13,6 +13,7 @@
 | `extendedSyntax` | footnotes, definition lists, highlight, sub- and superscript | Showdown extensions for the [extended syntax](?page=writing-pages#markdown-syntax), applied before `extensions`. `[]` switches them off |
 | `menuUrl` | `'menu.json'` | Location of the menu file |
 | `homeUrl` | `'README.md'` | Markdown file of the home page, relative to `index.html` – e.g. `'profile/README.md'` to show a README from a git submodule. Must be a relative `.md` path without `..`, otherwise `README.md` is used. Links and images in that file are still resolved relative to `index.html` |
+| `languages`, `detectLanguage`, `rememberLanguage`, `languageNames` | `[]`, `false`, `false`, `{}` | Translated pages, header, footer and menu, see [Languages](?page=languages). Off unless `languages` is set |
 | `tocDelay` | `50` | Milliseconds a live table of contents (`data-mdp-toc-live`) waits after the last change of `<main>` before it is rebuilt |
 | `formsOptions` | `{ idPrefix: 'mdp-form', dataPrefix: 'mdp' }` | Options for [showdown-forms](https://github.com/schreibtischhelden/showdown-forms) |
 
@@ -25,7 +26,7 @@ MarkdownPages.sanitizeConfig.ADD_TAGS = ['iframe'];
 
 | Event | Target | `detail` |
 | :--- | :--- | :--- |
-| `mdp:rendered` | `document` | `{ region, page }` – `region` is `'main'`, `'header'` or `'footer'`, `page` the file (`'pages/x.md'`); after a region was rendered (menus and table of contents included) |
+| `mdp:rendered` | `document` | `{ region, page }` – `region` is `'main'`, `'header'` or `'footer'`, `page` the file (`'pages/x.md'`); after a region was rendered (menus and table of contents included). With [languages](?page=languages) also `lang` (language of the shown file), `requestedLang` and `fallback` |
 | `mdp:form-submit` | the form (bubbles) | `{ data: FormData }` – a form without `action` was submitted |
 | `markdown-pages-editor:preview` | the editor's preview element (bubbles) | `{ editor }` – the preview of an [editor](?page=editor) was updated |
 
@@ -35,8 +36,11 @@ MarkdownPages.sanitizeConfig.ADD_TAGS = ['iframe'];
 | :--- | :--- |
 | `ready` | Promise, resolved when all regions are rendered |
 | `baseUrl` | URL of the folder that contains `markdown-pages.js` |
-| `resolvePage(search)` | Maps a query string to a Markdown file (`'?page=x'` → `'pages/x.md'`), `null` if not allowed |
+| `resolvePage(search[, languages])` | Maps a query string to a Markdown file (`'?page=x'` → `'pages/x.md'`), `null` if not allowed. With languages a `lang` parameter is skipped |
 | `isSafePath(path)` | Checks a relative page path |
+| `language` | The chosen language, `null` without `languages` |
+| `chooseLanguage(options)`, `matchLanguage(preferred, languages)`, `localizedFile(file, lang, languages)`, `localizeHref(href, lang)`, `localizeMenu(menu, lang)`, `languageList(languages)` | [Language](?page=languages) helpers: choose the language, the file name of a translation (`'pages/about.md'` → `'pages/about-de.md'`), keep `lang` in links |
+| `selectLanguage()`, `fillLanguages(elements)` | Chooses the language on start (sets `language`); fills `[data-mdp-languages]` elements with the language switch |
 | `toHtml(markdown)` | Converts and sanitizes Markdown, returns HTML |
 | `loadMenu()` | Promise with the normalised `menu.json`, `null` if missing or invalid |
 | `flattenMenu(menu)` | All linked menu items in order (`title`, `href`, `file`, `section`) |
