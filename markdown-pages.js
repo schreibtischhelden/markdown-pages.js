@@ -585,6 +585,7 @@
 		var afterRender = merged.afterRender;
 		merged.afterRender = function (element, editor) {
 			restoreFormNames(element);
+			wrapTables(element);
 			return Promise.resolve(element).then(applyMenus).catch(function () {
 				// a missing menu.json only leaves the placeholder empty
 			}).then(function () {
@@ -1243,6 +1244,135 @@
 	MarkdownPages.watchToc = watchToc;
 
 	// ---------------------------------------------------------------------
+	// Tables
+	// ---------------------------------------------------------------------
+	//
+	// Every rendered table is wrapped:
+	//   <div class="mdp-table">
+	//     <div class="mdp-table-scroll"><table>…</table></div>  scrolls sideways
+	//     <button class="mdp-table-expand">                      top right
+	//   </div>
+	// The button shows a copy of the table in a modal <dialog
+	// class="mdp-table-dialog">, centred over the whole window like an
+	// enlarged image (close with the button, Escape or a click beside it).
+
+	/** accessible names of the table buttons */
+	MarkdownPages.tableLabels = { expand: 'Enlarge table', close: 'Close' };
+
+	var SVG_NS = 'http://www.w3.org/2000/svg';
+
+	/** a 24x24 line icon from SVG path data, built with DOM APIs */
+	function icon(paths) {
+		var svg = document.createElementNS(SVG_NS, 'svg');
+		svg.setAttribute('viewBox', '0 0 24 24');
+		svg.setAttribute('width', '16');
+		svg.setAttribute('height', '16');
+		svg.setAttribute('fill', 'none');
+		svg.setAttribute('stroke', 'currentColor');
+		svg.setAttribute('stroke-width', '2');
+		svg.setAttribute('stroke-linecap', 'round');
+		svg.setAttribute('stroke-linejoin', 'round');
+		svg.setAttribute('aria-hidden', 'true');
+		paths.forEach(function (d) {
+			var path = document.createElementNS(SVG_NS, 'path');
+			path.setAttribute('d', d);
+			svg.appendChild(path);
+		});
+		return svg;
+	}
+
+	var ICON_EXPAND = ['M15 3h6v6', 'M9 21H3v-6', 'M21 3l-7 7', 'M3 21l7-7'];
+	var ICON_CLOSE = ['M18 6L6 18', 'M6 6l12 12'];
+
+	function iconButton(className, label, paths) {
+		var button = document.createElement('button');
+		button.type = 'button';
+		button.className = className;
+		button.setAttribute('aria-label', label);
+		button.setAttribute('title', label);
+		button.appendChild(icon(paths));
+		return button;
+	}
+
+	/** wraps the tables of root (once) and adds the enlarge button */
+	function wrapTables(root) {
+		Array.prototype.forEach.call(root.querySelectorAll('table'), function (table) {
+			var parent = table.parentNode;
+			if (!parent || (parent.classList && parent.classList.contains('mdp-table-scroll'))) {
+				return;
+			}
+			var wrapper = document.createElement('div');
+			wrapper.className = 'mdp-table';
+			var scroll = document.createElement('div');
+			scroll.className = 'mdp-table-scroll';
+			var button = iconButton('mdp-table-expand', MarkdownPages.tableLabels.expand, ICON_EXPAND);
+			button.addEventListener('click', function () {
+				showTable(table);
+			});
+			parent.insertBefore(wrapper, table);
+			scroll.appendChild(table);
+			wrapper.appendChild(scroll);
+			wrapper.appendChild(button);
+		});
+	}
+
+	MarkdownPages.wrapTables = wrapTables;
+
+	var tableDialog = null;
+
+	/** the dialog for enlarged tables, created on first use */
+	function getTableDialog() {
+		if (tableDialog && tableDialog.dialog.isConnected) {
+			return tableDialog;
+		}
+		var dialog = document.createElement('dialog');
+		dialog.className = 'mdp-table-dialog';
+		var box = document.createElement('div');
+		box.className = 'mdp-table-dialog-box';
+		var close = iconButton('mdp-table-close', MarkdownPages.tableLabels.close, ICON_CLOSE);
+		close.addEventListener('click', function () {
+			dialog.close();
+		});
+		var content = document.createElement('div');
+		content.className = 'mdp-table-dialog-content';
+		box.appendChild(close);
+		box.appendChild(content);
+		dialog.appendChild(box);
+		// a click beside the table (on the backdrop) closes the dialog
+		dialog.addEventListener('click', function (event) {
+			if (event.target === dialog) {
+				dialog.close();
+			}
+		});
+		dialog.addEventListener('close', function () {
+			content.textContent = '';
+		});
+		document.body.appendChild(dialog);
+		tableDialog = { dialog: dialog, content: content };
+		return tableDialog;
+	}
+
+	/** shows a copy of table centred over the window */
+	function showTable(table) {
+		var target = getTableDialog();
+		if (typeof target.dialog.showModal !== 'function') {
+			return;
+		}
+		var copy = table.cloneNode(true);
+		// ids must stay unique in the document
+		copy.removeAttribute('id');
+		Array.prototype.forEach.call(copy.querySelectorAll('[id]'), function (node) {
+			node.removeAttribute('id');
+		});
+		target.content.textContent = '';
+		target.content.appendChild(copy);
+		target.dialog.showModal();
+		target.dialog.querySelector('.mdp-table-close').focus();
+	}
+
+	MarkdownPages.showTable = showTable;
+
+	// ---------------------------------------------------------------------
 	// Browser runtime
 	// ---------------------------------------------------------------------
 
@@ -1317,6 +1447,7 @@
 		}
 		element.innerHTML = toHtml(markdown);
 		restoreFormNames(element);
+		wrapTables(element);
 		var languageDetail = applyLanguage(element, selector, lang);
 		return applyMenus(element).catch(function (error) {
 			console.error('markdown-pages.js: menu', error);

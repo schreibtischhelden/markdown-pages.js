@@ -133,6 +133,115 @@ th {
     font-weight: 700;
 }
 
+/* tables (markdown-pages.js): every table scrolls sideways in its wrapper;
+   the button top right shows it enlarged, centred over the window */
+.mdp-table {
+    position: relative;
+    margin-bottom: var(--pico-spacing);
+}
+
+.mdp-table-scroll {
+    overflow-x: auto;
+}
+
+.mdp-table-scroll > table {
+    margin-bottom: 0;
+}
+
+.mdp-table-expand, .mdp-table-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 8px;
+    /* Pico redefines --pico-background-color and --pico-color inside buttons */
+    background: var(--pico-card-background-color);
+    color: var(--pico-muted-color);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+}
+
+.mdp-table-expand:hover, .mdp-table-close:hover,
+.mdp-table-expand:focus-visible, .mdp-table-close:focus-visible {
+    color: var(--pico-primary);
+    border-color: var(--pico-primary);
+    background: var(--pico-card-background-color);
+}
+
+.mdp-table-expand {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.mdp-table:hover .mdp-table-expand, .mdp-table-expand:focus-visible {
+    opacity: 1;
+}
+
+/* no hover on touch screens: always show the button */
+@media (hover: none) {
+    .mdp-table-expand {
+        opacity: 1;
+    }
+}
+
+/* the dialog itself fills the window (Pico CSS), the box sits in its centre */
+dialog.mdp-table-dialog {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+dialog.mdp-table-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.mdp-table-dialog-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    max-height: calc(100vh - 2rem);
+    margin: auto;
+    padding: 2.75rem 1rem 1rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 12px;
+    background: var(--pico-card-background-color);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.30);
+}
+
+.mdp-table-close {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.mdp-table-dialog-content {
+    overflow: auto;
+}
+
+.mdp-table-dialog-content > table {
+    width: max-content;
+    max-width: none;
+    margin-bottom: 0;
+}
+
+@media print {
+    .mdp-table-expand {
+        display: none;
+    }
+}
+
 /* adjust code */
 code {
     margin-top: 2px;
