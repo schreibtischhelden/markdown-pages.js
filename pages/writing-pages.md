@@ -44,7 +44,7 @@ Embedded videos are the exception: `<iframe>` is removed by the sanitizer, so us
 
 ## Enlarge tables and images
 
-Every table and image gets a button at its top right, shown when the pointer is over it: it opens the table or image enlarged, centred over the whole window – like an enlarged image in an image viewer. Close it with ✕, Escape or a click beside it. A table wider than the text column scrolls sideways in its place. Images also open with a click on the image itself, unless they are a link. Small images (icons, badges, see `MarkdownPages.enlargeMinSize`) get no button.
+Every table and image gets a button at its top right, shown when the pointer is over it: it opens the table or image enlarged, centred over the whole window – like an enlarged image in an image viewer. Close it with ✕, Escape or a click beside it. A table wider than the text column scrolls sideways in its place. Images also open with a click on the image itself, unless they are a link: a linked image shows a frame and a link symbol beside the button when the pointer is over it, and a click follows the link. A link to an image file (`.jpg`, `.png`, `.svg` …) opens in a new tab, unless it sets its own `target`. The caption (`<figcaption>`) of a `<figure>` is shown below the enlarged image. Small images (icons, badges, see `MarkdownPages.enlargeMinSize`) get no button.
 
 To leave an image as it is, add `data-mdp-no-enlarge`: `<img src="logo.svg" alt="Logo" data-mdp-no-enlarge>`. The names of the buttons for screen readers are set with `MarkdownPages.enlargeLabels` (see [JavaScript API](?page=api)).
 

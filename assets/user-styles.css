@@ -202,8 +202,37 @@ th {
     pointer-events: auto;
 }
 
-img.mdp-image-large:not(a > img) {
+img.mdp-image-large:not(.mdp-image-linked) {
     cursor: zoom-in;
+}
+
+/* a linked image is recognisable as a link: frame and link symbol on hover */
+a:hover > img.mdp-image-large.mdp-image-linked,
+a:focus-visible > img.mdp-image-large.mdp-image-linked {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 2px;
+}
+
+.mdp-image-link {
+    position: absolute;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 8px;
+    background: var(--pico-card-background-color);
+    color: var(--pico-primary);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+
+.mdp-image-link.mdp-enlarge-visible {
+    opacity: 1;
 }
 
 /* no hover on touch screens: always show the table button */
@@ -265,8 +294,21 @@ dialog.mdp-enlarge-dialog::backdrop {
     object-fit: contain;
 }
 
+/* room for the caption of a <figure> below the image */
+.mdp-enlarge-image:has(.mdp-enlarge-caption) > img {
+    max-height: calc(100vh - 9rem);
+}
+
+.mdp-enlarge-caption {
+    max-width: calc(100vw - 4.5rem);
+    margin: 0.75rem auto 0;
+    font-size: 0.9rem;
+    text-align: center;
+    color: var(--pico-muted-color);
+}
+
 @media print {
-    .mdp-enlarge {
+    .mdp-enlarge, .mdp-image-link {
         display: none;
     }
 }

@@ -1258,7 +1258,9 @@
 	// The button is absolutely positioned on the image's top right corner
 	// when it is shown, so the layout of the page does not change. It is
 	// hidden for small images (icons, badges). A click on an image that is
-	// not a link enlarges it too.
+	// not a link enlarges it too. A linked image shows a link symbol
+	// (<span class="mdp-image-link">) beside the button; a link to an image
+	// file opens in a new tab. The caption of a <figure> is enlarged too.
 	//
 	// Enlarged, a copy of the table or image is shown in a modal <dialog
 	// class="mdp-enlarge-dialog">, centred over the whole window (close
@@ -1293,6 +1295,7 @@
 
 	var ICON_EXPAND = ['M15 3h6v6', 'M9 21H3v-6', 'M21 3l-7 7', 'M3 21l7-7'];
 	var ICON_CLOSE = ['M18 6L6 18', 'M6 6l12 12'];
+	var ICON_LINK = ['M15 3h6v6', 'M10 14L21 3', 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'];
 
 	function iconButton(className, label, paths) {
 		var button = document.createElement('button');
@@ -1331,6 +1334,23 @@
 	}
 
 	MarkdownPages.wrapTables = wrapTables;
+
+	/** the closest ancestor of node with the tag name (upper case), or null */
+	function ancestor(node, tagName) {
+		for (var current = node.parentNode; current; current = current.parentNode) {
+			if (current.tagName === tagName) {
+				return current;
+			}
+		}
+		return null;
+	}
+
+	var IMAGE_FILE = /\.(avif|bmp|gif|jpe?g|png|svg|webp)$/i;
+
+	/** whether a link leads to an image file */
+	function isImageLink(link) {
+		return IMAGE_FILE.test((link.getAttribute('href') || '').split(/[?#]/)[0]);
+	}
 
 	/** the link around img if it holds nothing else (but whitespace), otherwise img */
 	function imageHost(img) {
@@ -1372,6 +1392,21 @@
 			}
 			img.classList.add('mdp-image');
 			var button = iconButton('mdp-enlarge mdp-image-expand', MarkdownPages.enlargeLabels.image, ICON_EXPAND);
+			// a linked image shows a link symbol beside the button; a link to
+			// an image file opens in a new tab unless it sets its own target
+			var link = ancestor(img, 'A');
+			var badge = null;
+			if (link) {
+				img.classList.add('mdp-image-linked');
+				badge = document.createElement('span');
+				badge.className = 'mdp-image-link';
+				badge.setAttribute('aria-hidden', 'true');
+				badge.appendChild(icon(ICON_LINK));
+				if (isImageLink(link) && !link.hasAttribute('target')) {
+					link.setAttribute('target', '_blank');
+					link.setAttribute('rel', 'noopener noreferrer');
+				}
+			}
 			var check = function () {
 				button.hidden = !isLargeImage(img);
 				img.classList.toggle('mdp-image-large', !button.hidden);
@@ -1381,6 +1416,11 @@
 				if (!button.hidden) {
 					placeButton(button, img);
 					button.classList.add('mdp-enlarge-visible');
+					if (badge) {
+						badge.style.top = button.style.top;
+						badge.style.left = (parseFloat(button.style.left) - badge.offsetWidth - 6) + 'px';
+						badge.classList.add('mdp-enlarge-visible');
+					}
 				}
 			};
 			var hide = function (event) {
@@ -1388,6 +1428,9 @@
 				// moving between the image and the button (or its icon) keeps it
 				if (!next || !(button.contains(next) || host.contains(next))) {
 					button.classList.remove('mdp-enlarge-visible');
+					if (badge) {
+						badge.classList.remove('mdp-enlarge-visible');
+					}
 				}
 			};
 			button.addEventListener('click', function (event) {
@@ -1412,6 +1455,9 @@
 				img.addEventListener('load', check);
 			}
 			host.parentNode.insertBefore(button, host.nextSibling);
+			if (badge) {
+				host.parentNode.insertBefore(badge, button);
+			}
 			check();
 		});
 	}
@@ -1452,21 +1498,42 @@
 		return enlargeDialog;
 	}
 
-	/** a copy of a table or image for the dialog */
-	function enlargedCopy(element) {
-		if (element.tagName === 'IMG') {
-			var img = document.createElement('img');
-			img.src = element.currentSrc || element.src;
-			img.alt = element.alt || '';
-			return img;
+	/** ids must stay unique in the document: removes them from a copy */
+	function withoutIds(copy) {
+		if (copy.removeAttribute) {
+			copy.removeAttribute('id');
+			Array.prototype.forEach.call(copy.querySelectorAll('[id]'), function (node) {
+				node.removeAttribute('id');
+			});
 		}
-		var copy = element.cloneNode(true);
-		// ids must stay unique in the document
-		copy.removeAttribute('id');
-		Array.prototype.forEach.call(copy.querySelectorAll('[id]'), function (node) {
-			node.removeAttribute('id');
-		});
 		return copy;
+	}
+
+	/** the <figcaption> of the <figure> around img, or null */
+	function captionOf(img) {
+		var figure = ancestor(img, 'FIGURE');
+		return figure ? figure.querySelector('figcaption') : null;
+	}
+
+	/** copies of a table, or of an image and its caption, for the dialog */
+	function enlargedCopy(element) {
+		if (element.tagName !== 'IMG') {
+			return [withoutIds(element.cloneNode(true))];
+		}
+		var img = document.createElement('img');
+		img.src = element.currentSrc || element.src;
+		img.alt = element.alt || '';
+		var result = [img];
+		var figcaption = captionOf(element);
+		if (figcaption) {
+			var caption = document.createElement('p');
+			caption.className = 'mdp-enlarge-caption';
+			Array.prototype.forEach.call(figcaption.childNodes, function (node) {
+				caption.appendChild(withoutIds(node.cloneNode(true)));
+			});
+			result.push(caption);
+		}
+		return result;
 	}
 
 	/** shows a copy of a <table> or <img> centred over the window */
@@ -1477,7 +1544,9 @@
 		}
 		target.content.textContent = '';
 		target.content.className = 'mdp-enlarge-content mdp-enlarge-' + (element.tagName === 'IMG' ? 'image' : 'table');
-		target.content.appendChild(enlargedCopy(element));
+		enlargedCopy(element).forEach(function (node) {
+			target.content.appendChild(node);
+		});
 		target.dialog.showModal();
 		target.dialog.querySelector('.mdp-enlarge-close').focus();
 	}

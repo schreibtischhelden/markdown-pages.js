@@ -71,7 +71,8 @@ The target of the "Edit this page" link is read from a meta element in the `<hea
 | `.mdp-toc` | Generated table of contents |
 | `.mdp-menu-toc` | Sections of the current page inside a menu (`data-mdp-menu-toc`) |
 | `.mdp-table`, `.mdp-table-scroll` | Wrapper of every rendered table and its sideways scrolling area (`user-styles.css`) |
-| `.mdp-image`, `.mdp-image-large` | Every rendered image; large enough for an enlarge button |
+| `.mdp-image`, `.mdp-image-large`, `.mdp-image-linked` | Every rendered image; large enough for an enlarge button; inside a link |
+| `.mdp-image-link` | Link symbol beside the enlarge button of a linked image (decorative) |
 | `.mdp-enlarge`, `.mdp-table-expand`, `.mdp-image-expand`, `.mdp-enlarge-visible` | Enlarge buttons of tables and images; an image button while it is shown |
-| `.mdp-enlarge-dialog`, `.mdp-enlarge-box`, `.mdp-enlarge-content`, `.mdp-enlarge-close` | The enlarged table or image: a modal `<dialog>` over the whole window, the box in its centre, its content (`.mdp-enlarge-table` / `.mdp-enlarge-image`) and close button |
+| `.mdp-enlarge-dialog`, `.mdp-enlarge-box`, `.mdp-enlarge-content`, `.mdp-enlarge-close` | The enlarged table or image: a modal `<dialog>` over the whole window, the box in its centre, its content (`.mdp-enlarge-table` / `.mdp-enlarge-image`, with `.mdp-enlarge-caption` for the caption of a figure) and close button |
 | `.figure-left`, `.figure-right`, `.img-left`, `.img-right` | Floating figures and images (`user-styles.css`) |
