@@ -42,6 +42,12 @@ For what Markdown cannot do, the Markdown Guide collects [hacks](https://markdow
 
 Embedded videos are the exception: `<iframe>` is removed by the sanitizer, so use the hack's image link to the video instead.
 
+## Enlarge tables and images
+
+Every table and image gets a button at its top right, shown when the pointer is over it: it opens the table or image enlarged, centred over the whole window – like an enlarged image in an image viewer. Close it with ✕, Escape or a click beside it. A table wider than the text column scrolls sideways in its place. Images also open with a click on the image itself, unless they are a link. Small images (icons, badges, see `MarkdownPages.enlargeMinSize`) get no button.
+
+To leave an image as it is, add `data-mdp-no-enlarge`: `<img src="logo.svg" alt="Logo" data-mdp-no-enlarge>`. The names of the buttons for screen readers are set with `MarkdownPages.enlargeLabels` (see [JavaScript API](?page=api)).
+
 ## Markdown options
 
 The [Showdown](https://showdownjs.com/) converter runs with these [options](https://showdownjs.com/docs/available-options/):

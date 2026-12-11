@@ -23,7 +23,7 @@ Donec adipiscing tristique risus nec feugiat in fermentum. Risus at ultrices mi 
 | Table Data 1   | Table Data 3   |            100 |
 | Table Data 2   | Table Data 4   |            200 |
 
-A table that is wider than the text column scrolls sideways. The button at its top right (shown on hover) opens it enlarged, centred over the window:
+A table that is wider than the text column scrolls sideways. The button at its top right (shown on hover) opens it enlarged, centred over the window – images work the same way:
 
 | Version | Released | Browser support | Showdown | DOMPurify | Pico CSS | Highlight.js | Editor | Forms | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
