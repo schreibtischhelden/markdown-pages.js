@@ -27,6 +27,7 @@ A table that is wider than the text column scrolls sideways. The button at its t
 
 | Version | Released | Browser support | Showdown | DOMPurify | Pico CSS | Highlight.js | Editor | Forms | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2.3.0 | 2026-12 | evergreen browsers | 2.1.0 | 3.5.1 | 2.1.1 | 11.12.0 | 1.0.0 | 1.0.0 | enlarge tables and images |
 | 2.2.0 | 2026-12 | evergreen browsers | 2.1.0 | 3.5.0 | 2.1.1 | 11.12.0 | 1.0.0 | 1.0.0 | translated pages, language switch |
 | 2.1.1 | 2026-12 | evergreen browsers | 2.1.0 | 3.5.0 | 2.1.1 | 11.12.0 | 1.0.0 | 1.0.0 | dependency updates |
 | 2.1.0 | 2026-11 | evergreen browsers | 2.1.0 | 3.4.0 | 2.1.1 | 11.11.1 | – | 1.0.0 | sections of the current page in the menu |
