@@ -585,7 +585,7 @@
 		var afterRender = merged.afterRender;
 		merged.afterRender = function (element, editor) {
 			restoreFormNames(element);
-			wrapTables(element);
+			enhanceMedia(element);
 			return Promise.resolve(element).then(applyMenus).catch(function () {
 				// a missing menu.json only leaves the placeholder empty
 			}).then(function () {
@@ -1244,20 +1244,32 @@
 	MarkdownPages.watchToc = watchToc;
 
 	// ---------------------------------------------------------------------
-	// Tables
+	// Enlarge tables and images
 	// ---------------------------------------------------------------------
 	//
 	// Every rendered table is wrapped:
 	//   <div class="mdp-table">
 	//     <div class="mdp-table-scroll"><table>…</table></div>  scrolls sideways
-	//     <button class="mdp-table-expand">                      top right
+	//     <button class="mdp-enlarge mdp-table-expand">          top right
 	//   </div>
-	// The button shows a copy of the table in a modal <dialog
-	// class="mdp-table-dialog">, centred over the whole window like an
-	// enlarged image (close with the button, Escape or a click beside it).
+	// Every image (not data-mdp-no-enlarge) gets a button right after it
+	// (after its link, if the link holds only the image):
+	//   <img class="mdp-image"><button class="mdp-enlarge mdp-image-expand">
+	// The button is absolutely positioned on the image's top right corner
+	// when it is shown, so the layout of the page does not change. It is
+	// hidden for small images (icons, badges). A click on an image that is
+	// not a link enlarges it too. A linked image shows a link symbol
+	// (<span class="mdp-image-link">) beside the button; a link to an image
+	// file opens in a new tab. The caption of a <figure> is enlarged too.
+	//
+	// Enlarged, a copy of the table or image is shown in a modal <dialog
+	// class="mdp-enlarge-dialog">, centred over the whole window (close
+	// with the button, Escape or a click beside it).
 
-	/** accessible names of the table buttons */
-	MarkdownPages.tableLabels = { expand: 'Enlarge table', close: 'Close' };
+	/** accessible names of the buttons */
+	MarkdownPages.enlargeLabels = { table: 'Enlarge table', image: 'Enlarge image', close: 'Close' };
+	/** images smaller than this (rendered px) get no enlarge button */
+	MarkdownPages.enlargeMinSize = { width: 96, height: 64 };
 
 	var SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -1283,6 +1295,7 @@
 
 	var ICON_EXPAND = ['M15 3h6v6', 'M9 21H3v-6', 'M21 3l-7 7', 'M3 21l7-7'];
 	var ICON_CLOSE = ['M18 6L6 18', 'M6 6l12 12'];
+	var ICON_LINK = ['M15 3h6v6', 'M10 14L21 3', 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'];
 
 	function iconButton(className, label, paths) {
 		var button = document.createElement('button');
@@ -1294,20 +1307,24 @@
 		return button;
 	}
 
+	function hasClass(node, name) {
+		return !!(node && node.classList && node.classList.contains(name));
+	}
+
 	/** wraps the tables of root (once) and adds the enlarge button */
 	function wrapTables(root) {
 		Array.prototype.forEach.call(root.querySelectorAll('table'), function (table) {
 			var parent = table.parentNode;
-			if (!parent || (parent.classList && parent.classList.contains('mdp-table-scroll'))) {
+			if (!parent || hasClass(parent, 'mdp-table-scroll')) {
 				return;
 			}
 			var wrapper = document.createElement('div');
 			wrapper.className = 'mdp-table';
 			var scroll = document.createElement('div');
 			scroll.className = 'mdp-table-scroll';
-			var button = iconButton('mdp-table-expand', MarkdownPages.tableLabels.expand, ICON_EXPAND);
+			var button = iconButton('mdp-enlarge mdp-table-expand', MarkdownPages.enlargeLabels.table, ICON_EXPAND);
 			button.addEventListener('click', function () {
-				showTable(table);
+				enlarge(table);
 			});
 			parent.insertBefore(wrapper, table);
 			scroll.appendChild(table);
@@ -1318,27 +1335,156 @@
 
 	MarkdownPages.wrapTables = wrapTables;
 
-	var tableDialog = null;
+	/** the closest ancestor of node with the tag name (upper case), or null */
+	function ancestor(node, tagName) {
+		for (var current = node.parentNode; current; current = current.parentNode) {
+			if (current.tagName === tagName) {
+				return current;
+			}
+		}
+		return null;
+	}
 
-	/** the dialog for enlarged tables, created on first use */
-	function getTableDialog() {
-		if (tableDialog && tableDialog.dialog.isConnected) {
-			return tableDialog;
+	var IMAGE_FILE = /\.(avif|bmp|gif|jpe?g|png|svg|webp)$/i;
+
+	/** whether a link leads to an image file */
+	function isImageLink(link) {
+		return IMAGE_FILE.test((link.getAttribute('href') || '').split(/[?#]/)[0]);
+	}
+
+	/** the link around img if it holds nothing else (but whitespace), otherwise img */
+	function imageHost(img) {
+		var parent = img.parentNode;
+		if (parent && parent.tagName === 'A' && parent.children.length === 1 && !parent.textContent.trim()) {
+			return parent;
+		}
+		return img;
+	}
+
+	/** whether img is shown large enough for an enlarge button */
+	function isLargeImage(img) {
+		var min = MarkdownPages.enlargeMinSize;
+		return img.offsetWidth >= min.width && img.offsetHeight >= min.height;
+	}
+
+	/** puts button on the top right corner of img (relative to its offsetParent) */
+	function placeButton(button, img) {
+		var parent = button.offsetParent;
+		if (!parent) {
+			return;
+		}
+		var box = img.getBoundingClientRect();
+		var origin = parent.getBoundingClientRect();
+		var inset = 6;
+		button.style.top = (box.top - origin.top + parent.scrollTop - parent.clientTop + inset) + 'px';
+		button.style.left = (box.right - origin.left + parent.scrollLeft - parent.clientLeft - button.offsetWidth - inset) + 'px';
+	}
+
+	/** adds the enlarge button to the images of root (once) */
+	function enhanceImages(root) {
+		Array.prototype.forEach.call(root.querySelectorAll('img'), function (img) {
+			if (hasClass(img, 'mdp-image') || img.hasAttribute('data-mdp-no-enlarge')) {
+				return;
+			}
+			var host = imageHost(img);
+			if (!host.parentNode) {
+				return;
+			}
+			img.classList.add('mdp-image');
+			var button = iconButton('mdp-enlarge mdp-image-expand', MarkdownPages.enlargeLabels.image, ICON_EXPAND);
+			// a linked image shows a link symbol beside the button; a link to
+			// an image file opens in a new tab unless it sets its own target
+			var link = ancestor(img, 'A');
+			var badge = null;
+			if (link) {
+				img.classList.add('mdp-image-linked');
+				badge = document.createElement('span');
+				badge.className = 'mdp-image-link';
+				badge.setAttribute('aria-hidden', 'true');
+				badge.appendChild(icon(ICON_LINK));
+				if (isImageLink(link) && !link.hasAttribute('target')) {
+					link.setAttribute('target', '_blank');
+					link.setAttribute('rel', 'noopener noreferrer');
+				}
+			}
+			var check = function () {
+				button.hidden = !isLargeImage(img);
+				img.classList.toggle('mdp-image-large', !button.hidden);
+			};
+			var show = function () {
+				check();
+				if (!button.hidden) {
+					placeButton(button, img);
+					button.classList.add('mdp-enlarge-visible');
+					if (badge) {
+						badge.style.top = button.style.top;
+						badge.style.left = (parseFloat(button.style.left) - badge.offsetWidth - 6) + 'px';
+						badge.classList.add('mdp-enlarge-visible');
+					}
+				}
+			};
+			var hide = function (event) {
+				var next = event && event.relatedTarget;
+				// moving between the image and the button (or its icon) keeps it
+				if (!next || !(button.contains(next) || host.contains(next))) {
+					button.classList.remove('mdp-enlarge-visible');
+					if (badge) {
+						badge.classList.remove('mdp-enlarge-visible');
+					}
+				}
+			};
+			button.addEventListener('click', function (event) {
+				// never follow a link around the button
+				event.preventDefault();
+				enlarge(img);
+			});
+			button.addEventListener('focus', show);
+			button.addEventListener('blur', hide);
+			button.addEventListener('mouseleave', hide);
+			host.addEventListener('mouseenter', show);
+			host.addEventListener('mouseleave', hide);
+			if (host === img) {
+				img.addEventListener('click', function () {
+					if (!button.hidden) {
+						enlarge(img);
+					}
+				});
+			}
+			// decide after loading whether the image is large enough
+			if (!img.complete) {
+				img.addEventListener('load', check);
+			}
+			host.parentNode.insertBefore(button, host.nextSibling);
+			if (badge) {
+				host.parentNode.insertBefore(badge, button);
+			}
+			check();
+		});
+	}
+
+	MarkdownPages.enhanceImages = enhanceImages;
+
+	var enlargeDialog = null;
+
+	/** the dialog for enlarged tables and images, created on first use */
+	function getEnlargeDialog() {
+		if (enlargeDialog && enlargeDialog.dialog.isConnected) {
+			return enlargeDialog;
 		}
 		var dialog = document.createElement('dialog');
-		dialog.className = 'mdp-table-dialog';
+		dialog.className = 'mdp-enlarge-dialog';
 		var box = document.createElement('div');
-		box.className = 'mdp-table-dialog-box';
-		var close = iconButton('mdp-table-close', MarkdownPages.tableLabels.close, ICON_CLOSE);
+		box.className = 'mdp-enlarge-box';
+		var close = iconButton('mdp-enlarge-close', MarkdownPages.enlargeLabels.close, ICON_CLOSE);
 		close.addEventListener('click', function () {
 			dialog.close();
 		});
 		var content = document.createElement('div');
-		content.className = 'mdp-table-dialog-content';
+		content.className = 'mdp-enlarge-content';
 		box.appendChild(close);
 		box.appendChild(content);
 		dialog.appendChild(box);
-		// a click beside the table (on the backdrop) closes the dialog
+		// a click beside the table or image (on the backdrop) closes the dialog
 		dialog.addEventListener('click', function (event) {
 			if (event.target === dialog) {
 				dialog.close();
@@ -1348,29 +1494,70 @@
 			content.textContent = '';
 		});
 		document.body.appendChild(dialog);
-		tableDialog = { dialog: dialog, content: content };
-		return tableDialog;
+		enlargeDialog = { dialog: dialog, content: content };
+		return enlargeDialog;
 	}
 
-	/** shows a copy of table centred over the window */
-	function showTable(table) {
-		var target = getTableDialog();
+	/** ids must stay unique in the document: removes them from a copy */
+	function withoutIds(copy) {
+		if (copy.removeAttribute) {
+			copy.removeAttribute('id');
+			Array.prototype.forEach.call(copy.querySelectorAll('[id]'), function (node) {
+				node.removeAttribute('id');
+			});
+		}
+		return copy;
+	}
+
+	/** the <figcaption> of the <figure> around img, or null */
+	function captionOf(img) {
+		var figure = ancestor(img, 'FIGURE');
+		return figure ? figure.querySelector('figcaption') : null;
+	}
+
+	/** copies of a table, or of an image and its caption, for the dialog */
+	function enlargedCopy(element) {
+		if (element.tagName !== 'IMG') {
+			return [withoutIds(element.cloneNode(true))];
+		}
+		var img = document.createElement('img');
+		img.src = element.currentSrc || element.src;
+		img.alt = element.alt || '';
+		var result = [img];
+		var figcaption = captionOf(element);
+		if (figcaption) {
+			var caption = document.createElement('p');
+			caption.className = 'mdp-enlarge-caption';
+			Array.prototype.forEach.call(figcaption.childNodes, function (node) {
+				caption.appendChild(withoutIds(node.cloneNode(true)));
+			});
+			result.push(caption);
+		}
+		return result;
+	}
+
+	/** shows a copy of a <table> or <img> centred over the window */
+	function enlarge(element) {
+		var target = getEnlargeDialog();
 		if (typeof target.dialog.showModal !== 'function') {
 			return;
 		}
-		var copy = table.cloneNode(true);
-		// ids must stay unique in the document
-		copy.removeAttribute('id');
-		Array.prototype.forEach.call(copy.querySelectorAll('[id]'), function (node) {
-			node.removeAttribute('id');
-		});
 		target.content.textContent = '';
-		target.content.appendChild(copy);
+		target.content.className = 'mdp-enlarge-content mdp-enlarge-' + (element.tagName === 'IMG' ? 'image' : 'table');
+		enlargedCopy(element).forEach(function (node) {
+			target.content.appendChild(node);
+		});
 		target.dialog.showModal();
-		target.dialog.querySelector('.mdp-table-close').focus();
+		target.dialog.querySelector('.mdp-enlarge-close').focus();
 	}
 
-	MarkdownPages.showTable = showTable;
+	MarkdownPages.enlarge = enlarge;
+
+	/** tables and images of root get their enlarge buttons */
+	function enhanceMedia(root) {
+		wrapTables(root);
+		enhanceImages(root);
+	}
 
 	// ---------------------------------------------------------------------
 	// Browser runtime
@@ -1447,7 +1634,7 @@
 		}
 		element.innerHTML = toHtml(markdown);
 		restoreFormNames(element);
-		wrapTables(element);
+		enhanceMedia(element);
 		var languageDetail = applyLanguage(element, selector, lang);
 		return applyMenus(element).catch(function (error) {
 			console.error('markdown-pages.js: menu', error);

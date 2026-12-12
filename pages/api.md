@@ -14,7 +14,8 @@
 | `menuUrl` | `'menu.json'` | Location of the menu file |
 | `homeUrl` | `'README.md'` | Markdown file of the home page, relative to `index.html` – e.g. `'profile/README.md'` to show a README from a git submodule. Must be a relative `.md` path without `..`, otherwise `README.md` is used. Links and images in that file are still resolved relative to `index.html` |
 | `languages`, `detectLanguage`, `rememberLanguage`, `languageNames` | `[]`, `false`, `false`, `{}` | Translated pages, header, footer and menu, see [Languages](?page=languages). Off unless `languages` is set |
-| `tableLabels` | `{ expand: 'Enlarge table', close: 'Close' }` | Accessible names (and tooltips) of the button that shows a table enlarged and of the close button of that view |
+| `enlargeLabels` | `{ table: 'Enlarge table', image: 'Enlarge image', close: 'Close' }` | Accessible names (and tooltips) of the buttons that show a table or image [enlarged](?page=writing-pages#enlarge-tables-and-images) and of the close button of that view |
+| `enlargeMinSize` | `{ width: 96, height: 64 }` | Images shown smaller than this (in pixels) get no enlarge button – icons and badges stay as they are |
 | `tocDelay` | `50` | Milliseconds a live table of contents (`data-mdp-toc-live`) waits after the last change of `<main>` before it is rebuilt |
 | `formsOptions` | `{ idPrefix: 'mdp-form', dataPrefix: 'mdp' }` | Options for [showdown-forms](https://github.com/schreibtischhelden/showdown-forms) |
 
@@ -36,7 +37,7 @@ MarkdownPages.sanitizeConfig.ADD_TAGS = ['iframe'];
 | Name | Description |
 | :--- | :--- |
 | `ready` | Promise, resolved when all regions are rendered |
-| `showTable(table)` | Shows a copy of a `<table>` element enlarged, centred over the window – what the button of every rendered table does |
+| `enlarge(element)` | Shows a copy of a `<table>` or `<img>` element enlarged, centred over the window – what the enlarge buttons do |
 | `baseUrl` | URL of the folder that contains `markdown-pages.js` |
 | `resolvePage(search[, languages])` | Maps a query string to a Markdown file (`'?page=x'` → `'pages/x.md'`), `null` if not allowed. With languages a `lang` parameter is skipped |
 | `isSafePath(path)` | Checks a relative page path |

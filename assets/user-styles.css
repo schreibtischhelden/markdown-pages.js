@@ -133,8 +133,9 @@ th {
     font-weight: 700;
 }
 
-/* tables (markdown-pages.js): every table scrolls sideways in its wrapper;
-   the button top right shows it enlarged, centred over the window */
+/* tables and images (markdown-pages.js): every table scrolls sideways in its
+   wrapper; the button top right of a table or image shows it enlarged,
+   centred over the window */
 .mdp-table {
     position: relative;
     margin-bottom: var(--pico-spacing);
@@ -148,7 +149,7 @@ th {
     margin-bottom: 0;
 }
 
-.mdp-table-expand, .mdp-table-close {
+.mdp-enlarge, .mdp-enlarge-close {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -165,27 +166,76 @@ th {
     cursor: pointer;
 }
 
-.mdp-table-expand:hover, .mdp-table-close:hover,
-.mdp-table-expand:focus-visible, .mdp-table-close:focus-visible {
+.mdp-enlarge:hover, .mdp-enlarge-close:hover,
+.mdp-enlarge:focus-visible, .mdp-enlarge-close:focus-visible {
     color: var(--pico-primary);
     border-color: var(--pico-primary);
     background: var(--pico-card-background-color);
 }
 
-.mdp-table-expand {
+.mdp-enlarge[hidden] {
+    display: none;
+}
+
+.mdp-enlarge {
     position: absolute;
-    top: 0.35rem;
-    right: 0.35rem;
-    z-index: 1;
+    z-index: 2;
     opacity: 0;
     transition: opacity 0.15s ease;
 }
 
-.mdp-table:hover .mdp-table-expand, .mdp-table-expand:focus-visible {
+.mdp-table-expand {
+    top: 0.35rem;
+    right: 0.35rem;
+}
+
+.mdp-table:hover .mdp-table-expand, .mdp-enlarge:focus-visible, .mdp-enlarge-visible {
     opacity: 1;
 }
 
-/* no hover on touch screens: always show the button */
+/* an image button only takes clicks while it is shown */
+.mdp-image-expand {
+    pointer-events: none;
+}
+
+.mdp-image-expand.mdp-enlarge-visible, .mdp-image-expand:focus-visible {
+    pointer-events: auto;
+}
+
+img.mdp-image-large:not(.mdp-image-linked) {
+    cursor: zoom-in;
+}
+
+/* a linked image is recognisable as a link: frame and link symbol on hover */
+a:hover > img.mdp-image-large.mdp-image-linked,
+a:focus-visible > img.mdp-image-large.mdp-image-linked {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 2px;
+}
+
+.mdp-image-link {
+    position: absolute;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 8px;
+    background: var(--pico-card-background-color);
+    color: var(--pico-primary);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+
+.mdp-image-link.mdp-enlarge-visible {
+    opacity: 1;
+}
+
+/* no hover on touch screens: always show the table button */
 @media (hover: none) {
     .mdp-table-expand {
         opacity: 1;
@@ -193,17 +243,17 @@ th {
 }
 
 /* the dialog itself fills the window (Pico CSS), the box sits in its centre */
-dialog.mdp-table-dialog {
+dialog.mdp-enlarge-dialog {
     padding: 0;
     border: 0;
     background: transparent;
 }
 
-dialog.mdp-table-dialog::backdrop {
+dialog.mdp-enlarge-dialog::backdrop {
     background: rgba(0, 0, 0, 0.45);
 }
 
-.mdp-table-dialog-box {
+.mdp-enlarge-box {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -218,7 +268,7 @@ dialog.mdp-table-dialog::backdrop {
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.30);
 }
 
-.mdp-table-close {
+.mdp-enlarge-close {
     position: absolute;
     top: 0.5rem;
     right: 0.5rem;
@@ -226,18 +276,39 @@ dialog.mdp-table-dialog::backdrop {
     box-shadow: none;
 }
 
-.mdp-table-dialog-content {
+.mdp-enlarge-content {
     overflow: auto;
 }
 
-.mdp-table-dialog-content > table {
+.mdp-enlarge-table > table {
     width: max-content;
     max-width: none;
     margin-bottom: 0;
 }
 
+.mdp-enlarge-image > img {
+    display: block;
+    max-width: calc(100vw - 4.5rem);
+    max-height: calc(100vh - 6rem);
+    margin: 0 auto;
+    object-fit: contain;
+}
+
+/* room for the caption of a <figure> below the image */
+.mdp-enlarge-image:has(.mdp-enlarge-caption) > img {
+    max-height: calc(100vh - 9rem);
+}
+
+.mdp-enlarge-caption {
+    max-width: calc(100vw - 4.5rem);
+    margin: 0.75rem auto 0;
+    font-size: 0.9rem;
+    text-align: center;
+    color: var(--pico-muted-color);
+}
+
 @media print {
-    .mdp-table-expand {
+    .mdp-enlarge, .mdp-image-link {
         display: none;
     }
 }
