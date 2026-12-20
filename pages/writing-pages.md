@@ -98,4 +98,10 @@ HTML without a Markdown equivalent can be written directly into the file (figure
 | `{{toc}}` | Table of contents of the current page, see [above](#table-of-contents) |
 | `:::form` … `:::` | Form, see [Forms](?page=forms) |
 
-Placeholders inside code are left alone.
+Placeholders inside code are left alone. The same goes for any element with the attribute `data-mdp-raw`, and for everything inside it – useful where a page embeds text from other sources that may contain `{{menu:main}}` or `{{toc}}`:
+
+```html
+<div data-mdp-raw>{{menu:main}} stays as written</div>
+```
+
+To switch placeholder expansion off for the whole page, set `MarkdownPages.placeholders = false` (default `true`).

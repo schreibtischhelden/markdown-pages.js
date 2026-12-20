@@ -279,6 +279,13 @@
 	// Showdown extensions (by name) registered by add-ons, e.g. forms
 	MarkdownPages.extensions = [];
 
+	/**
+	 * Expand {{menu:...}}, {{toc}} and {{languages}} placeholders in the page.
+	 * Set to false to leave them as text. Single regions are excluded with the
+	 * attribute data-mdp-raw.
+	 */
+	MarkdownPages.placeholders = true;
+
 	// extra DOMPurify settings, add-ons may extend these
 	MarkdownPages.sanitizeConfig = {
 		ADD_ATTR: ['target'],
@@ -852,7 +859,10 @@
 		var pattern = languageState ? PLACEHOLDER_LANGUAGES : PLACEHOLDER;
 		var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
 			acceptNode: function (node) {
-				return node.parentNode.closest('code, pre, script, style, textarea')
+				if (MarkdownPages.placeholders === false) {
+					return NodeFilter.FILTER_REJECT;
+				}
+				return node.parentNode.closest('code, pre, script, style, textarea, [data-mdp-raw]')
 					? NodeFilter.FILTER_REJECT
 					: NodeFilter.FILTER_ACCEPT;
 			},
