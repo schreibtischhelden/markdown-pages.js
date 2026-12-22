@@ -111,3 +111,83 @@ test('javascript:, http:, data: and invalid values are rejected with a warning',
 test('no edit link on the 404 page', () => {
 	assert.equal(render('https://example.org/edit/', { file: '404.md' }).href, null);
 });
+
+// ---------------------------------------------------------------- search
+
+const DECODED = { '&nbsp;': '\u00a0', '&quot;': '"', '&#39;': "'", '&#x27;': "'", '&uuml;': 'ü', '&lt;': '<', '&gt;': '>', '&amp;': '&' };
+
+class FakeNode {
+	constructor(tag) {
+		this.tag = tag;
+		this.childNodes = [];
+		this.attributes = {};
+		this.dataset = {};
+		this.listeners = {};
+		this.ownText = '';
+	}
+	setAttribute(name, value) { this.attributes[name] = String(value); }
+	addEventListener(type, listener) { this.listeners[type] = listener; }
+	appendChild(child) { this.childNodes.push(child); return child; }
+	get textContent() { return this.ownText + this.childNodes.map((child) => child.textContent).join(''); }
+	set textContent(text) { this.ownText = String(text); this.childNodes = []; }
+	// <textarea>: decodes a single entity, anything else must not be passed in
+	set innerHTML(html) {
+		assert.equal(this.tag, 'textarea');
+		assert.match(html, /^&#?\w+;$/);
+		this.value = html in DECODED ? DECODED[html] : html;
+	}
+}
+
+// Types query into the search and returns the snippets of the results
+async function searchFor(query, markdown) {
+	const input = new FakeNode('input');
+	input.parentNode = new FakeNode('form');
+	const listeners = {};
+	const document = {
+		getElementById() { return input; },
+		createElement(tag) { return new FakeNode(tag); },
+		createTextNode(text) { const node = new FakeNode('#text'); node.textContent = text; return node; },
+		addEventListener(type, listener) { listeners[type] = listener; },
+	};
+	const window = {
+		location: { search: '' },
+		MarkdownPages: {
+			loadMenu() { return Promise.resolve({}); },
+			flattenMenu() { return [{ title: 'Page', section: null, href: '?page=a', file: 'pages/a.md' }]; },
+		},
+	};
+	const fetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve(markdown) });
+	vm.runInNewContext(source, { document, window, fetch, console, URL });
+	listeners['mdp:rendered']({ detail: { region: 'header' } });
+	input.value = query;
+	input.listeners.input();
+	await new Promise((resolve) => setTimeout(resolve, 0));
+	const snippets = [];
+	(function collect(node) {
+		if (node.className === 'docs-result-snippet') {
+			snippets.push(node.textContent);
+		}
+		node.childNodes.forEach(collect);
+	})(input.parentNode);
+	return snippets;
+}
+
+test('search: entities are decoded and can be found', async () => {
+	const markdown = '# Synology&#39;s &quot;Gr&uuml;n&quot;&nbsp;text\n\n*Tom* &#x27;n&#x27; Co';
+	assert.deepEqual(await searchFor("synology's", markdown), ['Synology\'s "Grün" text Tom \'n\' Co…']);
+	assert.equal((await searchFor('grün', markdown)).length, 1);
+	assert.equal((await searchFor('nbsp', markdown)).length, 0);
+});
+
+test('search: entities in code stay as written', async () => {
+	assert.deepEqual(await searchFor('indents', '`&nbsp;` indents'), ['&nbsp; indents…']);
+	assert.deepEqual(await searchFor('after', '```html\na &#39; b\n```\nafter &#39;'), ["html a &#39; b after '…"]);
+});
+
+test('search: decoded characters are text, neither Markdown nor HTML', async () => {
+	assert.deepEqual(await searchFor('tag', 'tag &lt;b&gt; &amp;lt;'), ['tag <b> &lt;…']);
+});
+
+test('search: Markdown characters are removed, unknown entities stay', async () => {
+	assert.deepEqual(await searchFor('one', '## one #two **three** &#x; &foo;'), ['one two three & x; &foo;…']);
+});
