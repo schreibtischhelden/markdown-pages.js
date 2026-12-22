@@ -268,6 +268,10 @@
 		ghCompatibleHeaderId: true,
 		// "### Title {#id}" sets the id
 		customizedHeaderId: true,
+		// "#text" without a space is text, not a heading
+		requireSpaceBeforeHeadingText: true,
+		// foo_bar_baz is not emphasis
+		literalMidWordUnderscores: true,
 		simpleLineBreaks: true,
 		strikethrough: true,
 		tasklists: true,
@@ -504,9 +508,80 @@
 		}).join('');
 	}
 
+	/** Link plain http(s) URLs in the text. Set to false to leave them as text. */
+	MarkdownPages.autoLinks = true;
+
+	// may end inside a code span placeholder of Showdown ("¨C12C"), which is cut off
+	var URL_IN_TEXT = /\bhttps?:\/\/[a-z0-9\u00c0-\uffff](?:(?!¨C)[^\s<>"])*/gi;
+
+	/** length of a URL without the punctuation after it; brackets stay when they are opened in the URL */
+	function urlLength(url) {
+		var end = url.length;
+		// closing minus opening brackets
+		var surplus = { ')': 0, ']': 0 };
+		for (var i = 0; i < end; i++) {
+			var character = url.charAt(i);
+			if (character === ')' || character === ']') {
+				surplus[character]++;
+			} else if (character === '(' || character === '[') {
+				surplus[character === '(' ? ')' : ']']--;
+			}
+		}
+		while (end > 0) {
+			var last = url.charAt(end - 1);
+			if (last === ';') {
+				var entity = /&#?[a-z0-9]{1,31};$/i.exec(url.slice(Math.max(0, end - 34), end));
+				end -= entity ? entity[0].length : 1;
+			} else if ('.,:!?\'*_~'.indexOf(last) >= 0) {
+				end--;
+			} else if (surplus[last] > 0) {
+				surplus[last]--;
+				end--;
+			} else {
+				break;
+			}
+		}
+		return end;
+	}
+
+	/**
+	 * Links URLs in text, not inside tags, links or code. Showdown's own
+	 * simplifiedAutoLink also replaces URLs in attributes (alt, title) and in
+	 * the text of links, which breaks the HTML.
+	 */
+	function autoLinks(html) {
+		var depth = 0;
+		return html.split(/(<[^<>]*>)/).map(function (part, index) {
+			if (index % 2) {
+				var tag = /^<(\/?)(a|code|pre|script|style|textarea)\b/i.exec(part);
+				if (tag) {
+					depth += tag[1] ? -1 : 1;
+				}
+				return part;
+			}
+			if (depth > 0) {
+				return part;
+			}
+			return part.replace(URL_IN_TEXT, function (match) {
+				var length = urlLength(match);
+				// Showdown's escape sequence, so that no emphasis or emoji is found in the URL
+				var url = match.slice(0, length).replace(/[*_~:]/g, function (character) {
+					return '¨E' + character.charCodeAt(0) + 'E';
+				});
+				return '<a href="' + url + '">' + url + '</a>' + match.slice(length);
+			});
+		}).join('');
+	}
+
 	MarkdownPages.extendedSyntax = [
 		{ type: 'lang', filter: function (text) { return definitions(footnotes(text)); } },
 		{ type: 'output', filter: function (html) { return inlineMarks(finishDefinitions(html)); } },
+		{
+			type: 'listener',
+			listeners: {
+				'autoLinks.after': function (event, text) { return MarkdownPages.autoLinks ? autoLinks(text) : text; },
+			},
+		},
 	];
 
 	function toHtml(markdown) {

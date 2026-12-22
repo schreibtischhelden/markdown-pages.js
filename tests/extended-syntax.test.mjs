@@ -152,3 +152,72 @@ test('long unusual input is converted quickly (no ReDoS)', () => {
 	// Assert
 	assert.ok(Date.now() - start < 1000, `took ${Date.now() - start} ms`);
 });
+
+const link = (url) => `<a href="${url}">${url}</a>`;
+
+test('a heading needs a space after #', () => {
+	assert.equal(convert('#Word'), '<p>#Word</p>');
+	assert.equal(convert('# Word'), '<h1 id="word">Word</h1>');
+});
+
+test('underscores inside words are text', () => {
+	assert.equal(convert('foo_bar_baz _em_ __strong__'), '<p>foo_bar_baz <em>em</em> <strong>strong</strong></p>');
+});
+
+test('plain URLs are linked, without the punctuation after them', async (t) => {
+	const cases = [
+		['see https://example.org/a_b_c and', `see ${link('https://example.org/a_b_c')} and`],
+		['(https://example.org/x).', `(${link('https://example.org/x')}).`],
+		['[https://example.org/x]', `[${link('https://example.org/x')}]`],
+		['https://example.org/x, y', `${link('https://example.org/x')}, y`],
+		['"https://example.org/x"', `"${link('https://example.org/x')}"`],
+		['https://example.org/x&quot; y', `${link('https://example.org/x')}&quot; y`],
+		['https://example.org/A_(b)', link('https://example.org/A_(b)')],
+		['https://example.org/?a=1&b=$2', '<a href="https://example.org/?a=1&b=$2">https://example.org/?a=1&b=$2</a>'],
+		['https://example.org/a*b*c:smile:/~x', link('https://example.org/a*b*c:smile:/~x')],
+		['http://localhost:8080', link('http://localhost:8080')],
+		['**https://example.org/x**', `<strong>${link('https://example.org/x')}</strong>`],
+		['~~https://example.org/x~~', `<del>${link('https://example.org/x')}</del>`],
+		['<b>https://example.org/x</b>', `<b>${link('https://example.org/x')}</b>`],
+		['<https://example.org/x>', link('https://example.org/x')],
+		['[t](https://example.org/x)', '<a href="https://example.org/x">t</a>'],
+		['https:// and http://.', 'https:// and http://.'],
+	];
+	for (const [markdown, expected] of cases) {
+		await t.test(markdown, () => {
+			assert.equal(convert(markdown), `<p>${expected}</p>`);
+		});
+	}
+});
+
+test('URLs in tags, links and code are left alone', async (t) => {
+	const cases = [
+		['a <img alt="see https://example.org/x foo" src="a.png"> b', 'a <img alt="see https://example.org/x foo" src="a.png"> b'],
+		['<a href="b">see https://example.org/x now</a>', '<a href="b">see https://example.org/x now</a>'],
+		['[see https://example.org/x now](b)', '<a href="b">see https://example.org/x now</a>'],
+		['![see https://example.org/x now](a.png)', '<img src="a.png" alt="see https://example.org/x now" />'],
+		['`https://example.org/x` y', '<code>https://example.org/x</code> y'],
+		['<code>a https://example.org/x b</code>', '<code>a https://example.org/x b</code>'],
+	];
+	for (const [markdown, expected] of cases) {
+		await t.test(markdown, () => {
+			assert.equal(convert(markdown), `<p>${expected}</p>`);
+		});
+	}
+	assert.doesNotMatch(convert('```\nhttps://example.org/x\n```'), /<a /);
+});
+
+test('autoLinks = false leaves URLs as text', () => {
+	MarkdownPages.autoLinks = false;
+	try {
+		assert.equal(convert('see https://example.org/x'), '<p>see https://example.org/x</p>');
+	} finally {
+		MarkdownPages.autoLinks = true;
+	}
+});
+
+test('long URLs with much punctuation are processed quickly', () => {
+	const start = Date.now();
+	convert('https://example.org/' + ')'.repeat(50000) + ' ' + 'https://example.org/x '.repeat(2000));
+	assert.ok(Date.now() - start < 2000);
+});
