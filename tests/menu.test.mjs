@@ -135,3 +135,25 @@ test('flattenMenu lists linked items in menu order with their section', () => {
 	assert.equal(flat[1].file, 'pages/menu.md');
 	assert.deepEqual(plain(sandbox.MarkdownPages.flattenMenu(null)), []);
 });
+
+test('"search": false applies to the entry, on a group without link to its children', () => {
+	// Arrange
+	const input = normalizeMenu({ main: [
+		{ title: 'Home', href: '.' },
+		{ title: 'Blog', page: 'blog', search: false, children: [{ title: 'Post', page: 'post' }] },
+		{ title: 'Archive', search: false, children: [
+			{ title: '2024', page: '2024' },
+			{ title: '2025', page: '2025', search: true },
+			{ title: 'Older', children: [{ title: '2001', page: '2001' }] },
+		] },
+		{ title: 'Odd', page: 'odd', search: 'false' },
+	] });
+	const searchable = (menuData) => plain(sandbox.MarkdownPages.flattenMenu(menuData))
+		.filter((i) => i.search).map((i) => i.title);
+
+	// Assert
+	assert.deepEqual(searchable(input), ['Home', 'Post', '2025', 'Odd']);
+	assert.deepEqual(searchable(sandbox.MarkdownPages.localizeMenu(input, 'de')), ['Home', 'Post', '2025', 'Odd']);
+	// the pages stay in the list for previous/next
+	assert.equal(sandbox.MarkdownPages.flattenMenu(input).length, 7);
+});

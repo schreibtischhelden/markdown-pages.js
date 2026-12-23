@@ -759,9 +759,11 @@
 	/**
 	 * Validates and normalises the parsed menu.json. Invalid entries are
 	 * dropped instead of breaking the whole menu.
+	 * "search": false leaves an entry out of the search. A group without a
+	 * link passes it on to its children, which may set "search": true.
 	 */
 	function normalizeMenu(data) {
-		function items(list, depth) {
+		function items(list, depth, searchable) {
 			if (!Array.isArray(list) || depth > MAX_DEPTH) {
 				return [];
 			}
@@ -769,14 +771,17 @@
 				if (!raw || typeof raw !== 'object' || typeof raw.title !== 'string' || !raw.title.trim()) {
 					return result;
 				}
+				var href = menuItemHref(raw);
+				var search = typeof raw.search === 'boolean' ? raw.search : searchable;
 				var item = {
 					title: raw.title.trim(),
 					id: typeof raw.id === 'string' && /^[A-Za-z0-9_-]+$/.test(raw.id)
 						? raw.id
 						: slug(typeof raw.page === 'string' ? raw.page : raw.title),
-					href: menuItemHref(raw),
+					href: href,
 					file: menuItemFile(raw),
-					children: items(raw.children, depth + 1),
+					search: search,
+					children: items(raw.children, depth + 1, href === null ? search : searchable),
 				};
 				if (item.href !== null || item.children.length) {
 					result.push(item);
@@ -784,7 +789,7 @@
 				return result;
 			}, []);
 		}
-		return { main: items(data && data.main, 0) };
+		return { main: items(data && data.main, 0, true) };
 	}
 
 	function containsFile(item, file) {
@@ -834,14 +839,15 @@
 	/**
 	 * All items with a link in menu order (depth first) - used for
 	 * previous/next navigation and search. "section" is the title of the
-	 * top-level item an entry belongs to (null for top-level items).
+	 * top-level item an entry belongs to (null for top-level items), "search"
+	 * is false for entries that a search should leave out.
 	 */
 	function flattenMenu(menu) {
 		var result = [];
 		(function walk(items, section) {
 			items.forEach(function (item) {
 				if (item.href !== null) {
-					result.push({ title: item.title, href: item.href, file: item.file, section: section });
+					result.push({ title: item.title, href: item.href, file: item.file, section: section, search: item.search !== false });
 				}
 				walk(item.children, section === null ? item.title : section);
 			});
@@ -860,6 +866,7 @@
 					id: item.id,
 					href: localizeHref(item.href, lang),
 					file: item.file,
+					search: item.search,
 					children: items(item.children),
 				};
 			});

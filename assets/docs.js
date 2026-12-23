@@ -207,7 +207,7 @@
 		if (!index) {
 			index = pages().then(function (list) {
 				return Promise.all(list.filter(function (page) {
-					return page.file !== null;
+					return page.file !== null && page.search !== false;
 				}).map(function (page) {
 					return fetch(page.file, { credentials: 'same-origin' }).then(function (response) {
 						return response.ok ? response.text() : '';
