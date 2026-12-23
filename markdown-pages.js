@@ -878,11 +878,12 @@
 	/**
 	 * Validates and normalises the parsed menu.json. Invalid entries are
 	 * dropped instead of breaking the whole menu.
-	 * "search": false leaves an entry out of the search. A group without a
-	 * link passes it on to its children, which may set "search": true.
+	 * "search": false leaves an entry out of the search and the tags, "tags"
+	 * sets the latter on its own. A group without a link passes both on to its
+	 * children, which may set them to true.
 	 */
 	function normalizeMenu(data) {
-		function items(list, depth, searchable) {
+		function items(list, depth, searchable, taggable) {
 			if (!Array.isArray(list) || depth > MAX_DEPTH) {
 				return [];
 			}
@@ -892,6 +893,9 @@
 				}
 				var href = menuItemHref(raw);
 				var search = typeof raw.search === 'boolean' ? raw.search : searchable;
+				var tags = [raw.tags, raw.search, taggable].filter(function (value) {
+					return typeof value === 'boolean';
+				})[0];
 				var item = {
 					title: raw.title.trim(),
 					id: typeof raw.id === 'string' && /^[A-Za-z0-9_-]+$/.test(raw.id)
@@ -900,7 +904,10 @@
 					href: href,
 					file: menuItemFile(raw),
 					search: search,
-					children: items(raw.children, depth + 1, href === null ? search : searchable),
+					tags: tags,
+					children: href === null
+						? items(raw.children, depth + 1, search, tags)
+						: items(raw.children, depth + 1, searchable, taggable),
 				};
 				if (item.href !== null || item.children.length) {
 					result.push(item);
@@ -908,7 +915,7 @@
 				return result;
 			}, []);
 		}
-		return { main: items(data && data.main, 0, true) };
+		return { main: items(data && data.main, 0, true, true) };
 	}
 
 	function containsFile(item, file) {
@@ -959,14 +966,21 @@
 	 * All items with a link in menu order (depth first) - used for
 	 * previous/next navigation and search. "section" is the title of the
 	 * top-level item an entry belongs to (null for top-level items), "search"
-	 * is false for entries that a search should leave out.
+	 * and "tags" are false for entries that a search or the tags leave out.
 	 */
 	function flattenMenu(menu) {
 		var result = [];
 		(function walk(items, section) {
 			items.forEach(function (item) {
 				if (item.href !== null) {
-					result.push({ title: item.title, href: item.href, file: item.file, section: section, search: item.search !== false });
+					result.push({
+						title: item.title,
+						href: item.href,
+						file: item.file,
+						section: section,
+						search: item.search !== false,
+						tags: item.tags !== false,
+					});
 				}
 				walk(item.children, section === null ? item.title : section);
 			});
@@ -986,6 +1000,7 @@
 					href: localizeHref(item.href, lang),
 					file: item.file,
 					search: item.search,
+					tags: item.tags,
 					children: items(item.children),
 				};
 			});
@@ -1398,15 +1413,17 @@
 		});
 	}
 
-	/** loads all pages in menu.json once and resolves to their tags, see groupTags */
+	/** loads the pages in menu.json (without "tags": false) once and resolves to their tags, see groupTags */
 	function loadTags() {
 		if (!tagsPromise) {
 			tagsPromise = loadMenu().then(function (menu) {
 				var files = [];
 				var pages = flattenMenu(menu).filter(function (page) {
-					var first = page.file !== null && files.indexOf(page.file) < 0;
+					if (page.file === null || !page.tags || files.indexOf(page.file) >= 0) {
+						return false;
+					}
 					files.push(page.file);
-					return first;
+					return true;
 				});
 				return Promise.all(pages.map(function (page) {
 					return pageTags(page).then(function (tags) {

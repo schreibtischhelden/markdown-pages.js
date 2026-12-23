@@ -53,7 +53,7 @@ MarkdownPages.sanitizeConfig.ADD_TAGS = ['iframe'];
 | `loadTags()` | Promise with all [tags](?page=tags) of the pages in `menu.json`: `{ tag, pages: [{ title, href, file, section }] }`, sorted by name |
 | `linkTags(root)`, `fillTags(elements)` | Links the [tags](?page=tags) in the text below `root`; fills `[data-mdp-tags]` elements with the overview |
 | `loadMenu()` | Promise with the normalised `menu.json`, `null` if missing or invalid |
-| `flattenMenu(menu)` | All linked menu items in order (`title`, `href`, `file`, `section`, `search`) – `search` is `false` for pages [left out of the search](?page=menu#leave-pages-out-of-the-search) |
+| `flattenMenu(menu)` | All linked menu items in order (`title`, `href`, `file`, `section`, `search`, `tags`) – `search` and `tags` are `false` for pages [left out of the search or the tags](?page=menu#leave-pages-out-of-the-search) |
 | `normalizeMenu(data)`, `parseMenu(text)`, `menuItemsFor(menu, kind, file)` | Menu helpers, see [Menu](?page=menu) |
 | `applyMenus(root)` | Replaces menu placeholders below `root` and fills them |
 | `buildToc()` | Fills all `[data-mdp-toc]` elements and the page sections of `[data-mdp-menu-toc]` menus from the visible `h2`/`h3` headings in `<main>` – call it after showing or hiding sections, or use live mode |
