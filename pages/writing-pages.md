@@ -33,8 +33,9 @@ Pages are written in Markdown as described in the [Markdown Guide](https://markd
 | Highlight | `==text==` |
 | Subscript, superscript | `H~2~O`, `X^2^` (no spaces inside) |
 | Emoji | `:smile:` |
+| Automatic links | `https://example.org` – punctuation after the URL is not part of the link. As text: `` `https://example.org` `` |
 
-The extended syntax that Showdown does not support itself (footnotes, definition lists, highlight, sub- and superscript) is added by markdown-pages.js. Set `MarkdownPages.extendedSyntax = [];` in your own script to switch it off.
+The extended syntax that Showdown does not support itself (footnotes, definition lists, highlight, sub- and superscript, automatic links) is added by markdown-pages.js. Set `MarkdownPages.extendedSyntax = [];` in your own script to switch it off, or `MarkdownPages.autoLinks = false;` for the automatic links only.
 
 ### Hacks
 
@@ -58,6 +59,8 @@ MarkdownPages.showdownOptions = {
   emoji: true,
   ghCompatibleHeaderId: true,
   customizedHeaderId: true, // "### Title {#id}"
+  requireSpaceBeforeHeadingText: true, // "#text" is not a heading
+  literalMidWordUnderscores: true, // foo_bar_baz is not emphasis
   simpleLineBreaks: true,
   strikethrough: true,
   tasklists: true,

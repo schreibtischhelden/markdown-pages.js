@@ -57,6 +57,7 @@ Elements of the [extended syntax](https://markdownguide.offshoot.io/extended-syn
 - [x] Task lists like on GitHub
 - [ ] ~~Strikethrough~~, ==highlighted== text, H~2~O and E = mc^2^
 - [ ] Emoji :tada:
+- [ ] Automatic links: https://example.org
 
 Markdown pages are rendered in the browser[^browser], so a simple web server is enough[^server].
 
