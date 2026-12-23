@@ -47,7 +47,7 @@ MarkdownPages.sanitizeConfig.ADD_TAGS = ['iframe'];
 | `selectLanguage()`, `fillLanguages(elements)` | Chooses the language on start (sets `language`); fills `[data-mdp-languages]` elements with the language switch |
 | `toHtml(markdown)` | Converts and sanitizes Markdown, returns HTML |
 | `loadMenu()` | Promise with the normalised `menu.json`, `null` if missing or invalid |
-| `flattenMenu(menu)` | All linked menu items in order (`title`, `href`, `file`, `section`) |
+| `flattenMenu(menu)` | All linked menu items in order (`title`, `href`, `file`, `section`, `search`) – `search` is `false` for pages [left out of the search](?page=menu#leave-pages-out-of-the-search) |
 | `normalizeMenu(data)`, `parseMenu(text)`, `menuItemsFor(menu, kind, file)` | Menu helpers, see [Menu](?page=menu) |
 | `applyMenus(root)` | Replaces menu placeholders below `root` and fills them |
 | `buildToc()` | Fills all `[data-mdp-toc]` elements and the page sections of `[data-mdp-menu-toc]` menus from the visible `h2`/`h3` headings in `<main>` – call it after showing or hiding sections, or use live mode |

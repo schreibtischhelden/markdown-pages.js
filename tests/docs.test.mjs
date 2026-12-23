@@ -139,7 +139,7 @@ class FakeNode {
 }
 
 // Types query into the search and returns the snippets of the results
-async function searchFor(query, markdown) {
+async function searchFor(query, markdown, page = {}) {
 	const input = new FakeNode('input');
 	input.parentNode = new FakeNode('form');
 	const listeners = {};
@@ -153,7 +153,7 @@ async function searchFor(query, markdown) {
 		location: { search: '' },
 		MarkdownPages: {
 			loadMenu() { return Promise.resolve({}); },
-			flattenMenu() { return [{ title: 'Page', section: null, href: '?page=a', file: 'pages/a.md' }]; },
+			flattenMenu() { return [{ title: 'Page', section: null, href: '?page=a', file: 'pages/a.md', ...page }]; },
 		},
 	};
 	const fetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve(markdown) });
@@ -190,4 +190,9 @@ test('search: decoded characters are text, neither Markdown nor HTML', async () 
 
 test('search: Markdown characters are removed, unknown entities stay', async () => {
 	assert.deepEqual(await searchFor('one', '## one #two **three** &#x; &foo;'), ['one two three & x; &foo;…']);
+});
+
+test('search: pages with search false are left out', async () => {
+	assert.equal((await searchFor('text', 'some text', { search: true })).length, 1);
+	assert.equal((await searchFor('text', 'some text', { search: false })).length, 0);
 });

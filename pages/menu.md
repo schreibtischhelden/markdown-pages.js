@@ -32,8 +32,19 @@ The navigation is defined once in a `menu.json` file next to `index.html` and in
 | `href` | one of `page` / `href` | Any link: relative (`.`, `?docs=usage`) or `http(s):` / `mailto:` – other schemes are ignored |
 | `id` | no | Name for `{{menu:sub:<id>}}`, defaults to `page` or the title in lowercase with dashes |
 | `children` | no | Submenu items (same fields, max. 5 levels) |
+| `search` | no | `false` leaves the page out of the search, see [below](#leave-pages-out-of-the-search) |
 
 Items without a valid `page` / `href` and without children are skipped.
+
+## Leave pages out of the search
+
+Pages that repeat the text of others, such as an archive, show up as duplicate results in the search of the documentation theme. `"search": false` leaves a page out; it stays in the menu and in the previous/next navigation:
+
+```json
+{ "title": "Archive", "page": "archive", "search": false }
+```
+
+The setting applies to that entry only, not to its `children`. On a group without `page`/`href` it applies to all entries below it; a single entry is included again with `"search": true`.
 
 ## Placeholders
 
