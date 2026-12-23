@@ -52,6 +52,9 @@
 		pages().then(function (list) {
 			pager.textContent = '';
 			var file = currentFile();
+			if (file === null) {
+				return; // no page of the menu, e.g. a tag page
+			}
 			var index = -1;
 			list.forEach(function (page, i) {
 				if (page.file === file) {

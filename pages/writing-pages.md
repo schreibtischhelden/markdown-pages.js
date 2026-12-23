@@ -99,6 +99,7 @@ HTML without a Markdown equivalent can be written directly into the file (figure
 | :--- | :--- |
 | `{{menu:main}}`, `{{menu:tree}}`, `{{menu:sub:<id>}}`, `{{menu:current}}` | Navigation from `menu.json`, see [Menu](?page=menu) |
 | `{{toc}}` | Table of contents of the current page, see [above](#table-of-contents) |
+| `{{tags}}` | All tags with the number of pages, when [tags](?page=tags) are switched on |
 | `:::form` … `:::` | Form, see [Forms](?page=forms) |
 
 Placeholders inside code are left alone. The same goes for any element with the attribute `data-mdp-raw`, and for everything inside it – useful where a page embeds text from other sources that may contain `{{menu:main}}` or `{{toc}}`:
