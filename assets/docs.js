@@ -170,13 +170,35 @@
 
 	var index = null;
 
+	var CODE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/;
+	var ENTITY = /&(?:#\d+|#x[\da-f]+|[a-z][\da-z]*);/gi;
+	// "&#" of a numeric entity is matched first, so that its "#" is kept
+	var MARKS = /&#(?=\d+;|x[\da-f]+;)|[#>*_`|~-]+/gi;
+
+	// only single entities reach innerHTML, never other text from the page
+	function decodeEntities(text) {
+		var decoder = document.createElement('textarea');
+		return text.replace(ENTITY, function (entity) {
+			decoder.innerHTML = entity;
+			return decoder.value;
+		});
+	}
+
 	// rough Markdown -> plain text, only used for matching and snippets
 	function plainText(markdown) {
 		return markdown
 			.replace(/<[^>]*>/g, ' ')
 			.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
 			.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-			.replace(/[#>*_`|~-]+/g, ' ')
+			.split(CODE)
+			.map(function (part, i) {
+				var text = part.replace(MARKS, function (marks) {
+					return marks === '&#' ? marks : ' ';
+				});
+				// odd parts are code, where entities are shown as written
+				return i % 2 ? text : decodeEntities(text);
+			})
+			.join('')
 			.replace(/\s+/g, ' ')
 			.trim();
 	}
