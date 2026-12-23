@@ -29,6 +29,7 @@ A table that is wider than the text column scrolls sideways. The button at its t
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2.4.0 | 2026-12 | evergreen browsers | 2.1.0 | 3.5.1 | 2.1.1 | 11.12.0 | 1.0.0 | 1.0.0 | keep regions out of placeholder expansion |
 | 2.5.0 | 2026-12 | evergreen browsers | 2.1.0 | 3.5.1 | 2.1.1 | 11.12.0 | 1.0.0 | 1.0.0 | tags, pages left out of the search, Markdown defaults as on GitHub |
+| 2.5.1 | 2026-12 | evergreen browsers | 2.1.0 | 3.5.1 | 2.1.1 | 11.12.0 | 1.0.0 | 1.0.0 | pages left out of the tags |
 | 2.3.0 | 2026-12 | evergreen browsers | 2.1.0 | 3.5.1 | 2.1.1 | 11.12.0 | 1.0.0 | 1.0.0 | enlarge tables and images |
 | 2.2.0 | 2026-12 | evergreen browsers | 2.1.0 | 3.5.0 | 2.1.1 | 11.12.0 | 1.0.0 | 1.0.0 | translated pages, language switch |
 | 2.1.1 | 2026-12 | evergreen browsers | 2.1.0 | 3.5.0 | 2.1.1 | 11.12.0 | 1.0.0 | 1.0.0 | dependency updates |
