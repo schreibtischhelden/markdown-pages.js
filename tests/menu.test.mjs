@@ -157,3 +157,33 @@ test('"search": false applies to the entry, on a group without link to its child
 	// the pages stay in the list for previous/next
 	assert.equal(sandbox.MarkdownPages.flattenMenu(input).length, 7);
 });
+
+test('"tags" follows "search" unless it is set itself', () => {
+	// Arrange
+	const input = normalizeMenu({ main: [
+		{ title: 'Plain', page: 'plain' },
+		{ title: 'Search off', page: 'a', search: false, children: [{ title: 'Child', page: 'child' }] },
+		{ title: 'Tags off', page: 'b', tags: false },
+		{ title: 'Only tags', page: 'c', search: false, tags: true },
+		{ title: 'Group', tags: false, children: [
+			{ title: 'In group', page: 'd' },
+			{ title: 'Back in', page: 'e', tags: true },
+		] },
+		{ title: 'Odd', page: 'odd', tags: 0 },
+	] });
+	const flags = (menuData) => plain(sandbox.MarkdownPages.flattenMenu(menuData)).map((i) => [i.title, i.search, i.tags]);
+	const expected = [
+		['Plain', true, true],
+		['Search off', false, false],
+		['Child', true, true],
+		['Tags off', true, false],
+		['Only tags', false, true],
+		['In group', true, false],
+		['Back in', true, true],
+		['Odd', true, true],
+	];
+
+	// Assert
+	assert.deepEqual(flags(input), expected);
+	assert.deepEqual(flags(sandbox.MarkdownPages.localizeMenu(input, 'de')), expected);
+});

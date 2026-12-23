@@ -24,7 +24,7 @@ Tags are not recognised in code, in links and URLs, and inside elements with [`d
 
 `?tag=recipe` lists the titles of all pages with the tag. The placeholder `{{tags}}` in a Markdown file, or `<nav data-mdp-tags></nav>` in `index.html`, lists all tags with the number of pages.
 
-Only pages in [`menu.json`](?page=menu) are found. The tag page and the overview load all of them, so they take longer on sites with very many pages; other pages are not affected.
+Only pages in [`menu.json`](?page=menu) are found. Entries with `"search": false` or `"tags": false` are [left out](?page=menu#leave-pages-out-of-the-search), for example a home page with excerpts of other pages; the tags on such a page are still links. The tag page and the overview load all of them, so they take longer on sites with very many pages; other pages are not affected.
 
 With [languages](?page=languages) the tags come from the selected language, or from the original where a translation is missing.
 

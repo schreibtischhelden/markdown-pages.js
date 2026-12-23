@@ -204,3 +204,36 @@ test('toHtml keeps "\\#tag" apart from tags, only with tags switched on', () => 
 	assert.equal(convert(true, '## C \\#foo').match(/id="[^"]*"/)[0], convert(false, '## C \\#foo').match(/id="[^"]*"/)[0]);
 	assert.doesNotMatch(convert(true, '[x](a\\#b "t \\#c") \\#d'), /\u0003/);
 });
+
+test('loadTags leaves out pages with "tags" or "search" false and does not load them', async () => {
+	// Arrange
+	const requested = [];
+	const files = {
+		'menu.json': JSON.stringify({ main: [
+			{ title: 'Home', href: '.', search: false },
+			{ title: 'Post', page: 'post' },
+			{ title: 'Hidden', page: 'hidden', tags: false },
+			{ title: 'Again', page: 'hidden' },
+		] }),
+		'pages/post.md': '#foo',
+		'pages/hidden.md': '#foo #bar',
+	};
+	const MarkdownPages = load(true, {
+		location: { href: 'https://example.org/', search: '' },
+		fetch: (url) => {
+			const path = url.replace('https://example.org/', '');
+			requested.push(path);
+			return Promise.resolve({ ok: path in files, text: () => Promise.resolve(files[path]) });
+		},
+		showdown: { Converter: function () { this.setOption = () => {}; this.makeHtml = (markdown) => markdown; } },
+		DOMPurify: { addHook() {}, sanitize: (html) => html },
+		DOMParser: function () { this.parseFromString = (html) => ({ body: new Node('body', {}, html) }); },
+	});
+
+	// Act
+	const tags = plain(await MarkdownPages.loadTags());
+
+	// Assert
+	assert.deepEqual(tags.map((entry) => [entry.tag, entry.pages.map((page) => page.title)]), [['bar', ['Again']], ['foo', ['Post', 'Again']]]);
+	assert.deepEqual(requested, ['menu.json', 'pages/post.md', 'pages/hidden.md']);
+});

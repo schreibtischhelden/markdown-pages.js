@@ -32,7 +32,8 @@ The navigation is defined once in a `menu.json` file next to `index.html` and in
 | `href` | one of `page` / `href` | Any link: relative (`.`, `?docs=usage`) or `http(s):` / `mailto:` – other schemes are ignored |
 | `id` | no | Name for `{{menu:sub:<id>}}`, defaults to `page` or the title in lowercase with dashes |
 | `children` | no | Submenu items (same fields, max. 5 levels) |
-| `search` | no | `false` leaves the page out of the search, see [below](#leave-pages-out-of-the-search) |
+| `search` | no | `false` leaves the page out of the search and the tags, see [below](#leave-pages-out-of-the-search) |
+| `tags` | no | `false` leaves the page out of the [tags](?page=tags) only, `true` keeps it there despite `"search": false` |
 
 Items without a valid `page` / `href` and without children are skipped.
 
@@ -45,6 +46,14 @@ Pages that repeat the text of others, such as an archive, show up as duplicate r
 ```
 
 The setting applies to that entry only, not to its `children`. On a group without `page`/`href` it applies to all entries below it; a single entry is included again with `"search": true`.
+
+Such a page is also left out of the [tag](?page=tags) pages and the tag overview. `"tags": false` or `"tags": true` sets this on its own:
+
+| Entry | Search | Tags |
+| :--- | :--- | :--- |
+| `"search": false` | no | no |
+| `"tags": false` | yes | no |
+| `"search": false, "tags": true` | no | yes |
 
 ## Placeholders
 
