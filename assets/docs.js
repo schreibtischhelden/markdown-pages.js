@@ -39,6 +39,11 @@
 	document.addEventListener('keydown', function (event) {
 		if (event.key === 'Escape' && document.body.classList.contains('docs-nav-open')) {
 			document.body.classList.remove('docs-nav-open');
+			var button = document.getElementById('docs-menu-toggle');
+			if (button) {
+				button.setAttribute('aria-expanded', 'false');
+				button.focus();
+			}
 		}
 	});
 
@@ -257,6 +262,15 @@
 		};
 	}
 
+	/** a line only screen readers get, for the number of results */
+	function createStatus() {
+		var status = document.createElement('div');
+		status.setAttribute('role', 'status');
+		status.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+		document.body.appendChild(status);
+		return status;
+	}
+
 	function setupSearch() {
 		var input = document.getElementById('docs-search-input');
 		if (!input || input.dataset.ready) {
@@ -267,13 +281,26 @@
 		results.className = 'docs-search-results';
 		results.id = 'docs-search-results';
 		results.setAttribute('role', 'listbox');
+		results.setAttribute('aria-label', 'Search results');
 		results.hidden = true;
+		input.setAttribute('role', 'combobox');
+		input.setAttribute('aria-autocomplete', 'list');
 		input.setAttribute('aria-controls', results.id);
 		input.setAttribute('aria-expanded', 'false');
 		input.parentNode.appendChild(results);
+		var status = createStatus();
+
+		function select(options, index) {
+			options.forEach(function (a, i) {
+				a.setAttribute('aria-selected', i === index ? 'true' : 'false');
+			});
+			input.setAttribute('aria-activedescendant', options[index].id);
+		}
 
 		function close() {
 			results.hidden = true;
+			status.textContent = '';
+			input.removeAttribute('aria-activedescendant');
 			input.setAttribute('aria-expanded', 'false');
 		}
 
@@ -288,16 +315,23 @@
 					return; // outdated
 				}
 				results.textContent = '';
+				input.removeAttribute('aria-activedescendant');
 				var hits = search(entries, query);
+				status.textContent = hits.length
+					? hits.length + (hits.length === 1 ? ' result' : ' results')
+					: 'No results for "' + query + '"';
 				if (!hits.length) {
 					var empty = document.createElement('li');
+					empty.setAttribute('role', 'presentation');
 					empty.className = 'docs-result-empty';
-					empty.textContent = 'No results for "' + query + '"';
+					empty.textContent = status.textContent;
 					results.appendChild(empty);
 				}
 				hits.forEach(function (hit, i) {
 					var li = document.createElement('li');
+					li.setAttribute('role', 'presentation');
 					var a = document.createElement('a');
+					a.id = results.id + '-' + i;
 					a.setAttribute('href', hit.entry.href);
 					a.setAttribute('role', 'option');
 					a.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
@@ -325,6 +359,9 @@
 					li.appendChild(a);
 					results.appendChild(li);
 				});
+				if (hits.length) {
+					input.setAttribute('aria-activedescendant', results.id + '-0');
+				}
 				results.hidden = false;
 				input.setAttribute('aria-expanded', 'true');
 			});
@@ -347,9 +384,7 @@
 			} else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && options.length) {
 				event.preventDefault();
 				var next = (selected + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
-				options.forEach(function (a, i) {
-					a.setAttribute('aria-selected', i === next ? 'true' : 'false');
-				});
+				select(options, next);
 				options[next].scrollIntoView({ block: 'nearest' });
 			} else if (event.key === 'Enter' && options.length) {
 				event.preventDefault();
@@ -361,9 +396,12 @@
 				close();
 			}
 		});
-		// "/" focuses the search like on many documentation sites
+		// Ctrl+K or Cmd+K focuses the search; a single key such as "/" would
+		// get in the way of speech input and screen readers
+		input.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
 		document.addEventListener('keydown', function (event) {
-			if (event.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+			var editable = document.activeElement.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+			if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k' && !editable) {
 				event.preventDefault();
 				input.focus();
 			}

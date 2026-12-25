@@ -414,3 +414,25 @@ test('the caption of a figure is enlarged with its image', () => {
 	assert.equal(caption.querySelectorAll('[id]').length, 0);
 	assert.equal(em.getAttribute('id'), 'note');
 });
+
+// ----------------------------------------------------------- scroll area
+
+test('a table wider than its scroll area can be focused and has a name', () => {
+	const { MarkdownPages, main } = tablePage();
+	const scroll = main.appendChild(new FakeElement('div'));
+	scroll.querySelectorAll = () => [{ textContent: ' Option ' }, { textContent: '' }, { textContent: 'Default' }];
+	Object.assign(scroll, { scrollWidth: 500, clientWidth: 300 });
+
+	MarkdownPages.updateScrollArea(scroll);
+	assert.equal(scroll.getAttribute('tabindex'), '0');
+	assert.equal(scroll.getAttribute('role'), 'region');
+	assert.equal(scroll.getAttribute('aria-label'), 'Scrollable table: Option, Default');
+
+	scroll.querySelectorAll = () => [];
+	MarkdownPages.updateScrollArea(scroll);
+	assert.equal(scroll.getAttribute('aria-label'), 'Scrollable table');
+
+	scroll.clientWidth = 500;
+	MarkdownPages.updateScrollArea(scroll);
+	assert.deepEqual(['tabindex', 'role', 'aria-label'].map((name) => scroll.getAttribute(name)), [null, null, null]);
+});

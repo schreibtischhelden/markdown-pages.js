@@ -20,7 +20,7 @@ Pico 2 uses `--pico-*` variables:
 
 `assets/user-scripts.js` contains:
 
-- **Dark/light mode** – a button with `id="light-toggle"` (e.g. in `header.md`) switches the theme and remembers the choice; the default follows the system setting.
+- **Dark/light mode** – a button with `id="light-toggle"` (e.g. in `header.md`) switches the theme and remembers the choice; the default follows the system setting. Name the button after the pressed state, e.g. `aria-label="Light mode"`; the script sets `aria-pressed`.
 - **Syntax highlighting** with highlight.js from `assets/vendor/highlightjs/`, with a light and a dark theme.
 - **Current page** – marks the link to the current page in a hand-written header navigation.
 - A handler for forms without `action` (`mdp:form-submit`), used on the [Forms](?page=forms) page.

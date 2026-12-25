@@ -1687,8 +1687,8 @@
 	// class="mdp-enlarge-dialog">, centred over the whole window (close
 	// with the button, Escape or a click beside it).
 
-	/** accessible names of the buttons */
-	MarkdownPages.enlargeLabels = { table: 'Enlarge table', image: 'Enlarge image', close: 'Close' };
+	/** accessible names of the buttons and of tables that scroll sideways */
+	MarkdownPages.enlargeLabels = { table: 'Enlarge table', image: 'Enlarge image', close: 'Close', scroll: 'Scrollable table' };
 	/** images smaller than this (rendered px) get no enlarge button */
 	MarkdownPages.enlargeMinSize = { width: 96, height: 64 };
 
@@ -1732,6 +1732,38 @@
 		return !!(node && node.classList && node.classList.contains(name));
 	}
 
+	/** a scroll area can be focused, and so scrolled with the keyboard, while its content is wider */
+	function updateScrollArea(scroll) {
+		if (scroll.scrollWidth > scroll.clientWidth) {
+			scroll.setAttribute('tabindex', '0');
+			scroll.setAttribute('role', 'region');
+			// with the column headings, so that the regions of a page differ
+			scroll.setAttribute('aria-label', [MarkdownPages.enlargeLabels.scroll || 'Scrollable table'].concat(
+				Array.prototype.map.call(scroll.querySelectorAll('thead th'), function (cell) {
+					return cell.textContent.trim();
+				}).filter(Boolean).join(', ') || []
+			).join(': '));
+		} else {
+			scroll.removeAttribute('tabindex');
+			scroll.removeAttribute('role');
+			scroll.removeAttribute('aria-label');
+		}
+	}
+
+	MarkdownPages.updateScrollArea = updateScrollArea;
+
+	function watchScrollArea(scroll) {
+		if (typeof ResizeObserver === 'undefined') {
+			return;
+		}
+		// reports the size once at the start, too
+		var observer = new ResizeObserver(function () {
+			updateScrollArea(scroll);
+		});
+		observer.observe(scroll);
+		observer.observe(scroll.firstChild);
+	}
+
 	/** wraps the tables of root (once) and adds the enlarge button */
 	function wrapTables(root) {
 		Array.prototype.forEach.call(root.querySelectorAll('table'), function (table) {
@@ -1751,6 +1783,7 @@
 			scroll.appendChild(table);
 			wrapper.appendChild(scroll);
 			wrapper.appendChild(button);
+			watchScrollArea(scroll);
 		});
 	}
 
@@ -1974,8 +2007,20 @@
 
 	MarkdownPages.enlarge = enlarge;
 
-	/** tables and images of root get their enlarge buttons */
+	/** names the check boxes of task lists after the text of their item, without nested lists */
+	function labelTasks(root) {
+		Array.prototype.forEach.call(root.querySelectorAll('.task-list-item > input, .task-list-item > p:first-child > input'), function (input) {
+			var item = input.closest('.task-list-item').cloneNode(true);
+			Array.prototype.forEach.call(item.querySelectorAll('ul, ol'), function (list) {
+				list.parentNode.removeChild(list);
+			});
+			input.setAttribute('aria-label', item.textContent.trim().replace(/\s+/g, ' '));
+		});
+	}
+
+	/** tables and images of root get their enlarge buttons, tasks their names */
 	function enhanceMedia(root) {
+		labelTasks(root);
 		wrapTables(root);
 		enhanceImages(root);
 	}
