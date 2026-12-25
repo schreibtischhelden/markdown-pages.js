@@ -521,7 +521,7 @@
 
 	/** footnotes: collects "[^id]: note" (with indented continuation lines), numbers the references in order of appearance */
 	function footnotes(markdown) {
-		var notes = {};
+		var notes = Object.create(null); // any id, e.g. "constructor"
 		var current = null;
 		var DEFINITION = /^ {0,3}\[\^([^\]\s]+)\]:[ \t]?(.*)$/;
 		var text = mapLines(markdown, function (line) {
@@ -539,11 +539,11 @@
 			return line;
 		});
 		var order = [];
-		var count = {};
+		var count = Object.create(null);
 		text = mapLines(text, function (line) {
 			// ids cannot contain "[" or "^", so "[^[^[^…" fails fast
 			return replaceOutsideCode(line, /\[\^([^\]\s[^]+)\](?!:)/g, function (all, id) {
-				if (!notes.hasOwnProperty(id)) {
+				if (!(id in notes)) {
 					return all;
 				}
 				if (order.indexOf(id) < 0) {
