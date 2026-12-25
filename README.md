@@ -1,5 +1,5 @@
 
-![markdown logo](assets/images/mdp.svg)
+<img src="assets/images/mdp.svg" alt="markdown logo" width="190" height="66">
 
 # markdown-pages.js – _simple Markdown-based static sites, without the generator_
 
@@ -29,7 +29,7 @@ Use **markdown-pages.js** to create simple websites from [Markdown](https://www.
 <head>
 	<meta charset="utf-8">
 	<link rel="stylesheet" href="assets/user-styles.css">
-	<script src="markdown-pages.js"></script>
+	<script defer src="markdown-pages.js"></script>
 </head>
 <body>
 	<header></header>

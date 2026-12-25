@@ -2127,10 +2127,15 @@
 		}));
 	}
 
+	/** resolves when Showdown, DOMPurify and showdown-forms are loaded; files are requested before that */
+	var libraries = Promise.resolve();
+
 	function renderMain(page) {
 		var tag = requestedTag(global.location.search);
 		if (tag !== null) {
-			return renderTagPage(tag);
+			return libraries.then(function () {
+				return renderTagPage(tag);
+			});
 		}
 		var lang = null;
 		var request = page
@@ -2145,6 +2150,10 @@
 			return fetchLocalized('404.md', true).then(function (notFound) {
 				lang = notFound.lang;
 				return notFound.text !== null ? notFound.text : '# Page not found\n\nThe requested page does not exist.';
+			});
+		}).then(function (markdown) {
+			return libraries.then(function () {
+				return markdown;
 			});
 		}).then(function (markdown) {
 			var rendered = render('main', markdown, page, lang);
@@ -2168,39 +2177,67 @@
 
 	function renderRegion(file, selector) {
 		return fetchLocalized(file, true).then(function (result) {
-			if (result.text) {
-				render(selector, result.text, file, result.lang);
-			}
+			return libraries.then(function () {
+				if (result.text) {
+					render(selector, result.text, file, result.lang);
+				}
+			});
+		});
+	}
+
+	/** resolves when the page is parsed and the scripts that set options have run */
+	function whenDomReady(script) {
+		// a deferred script runs in state "interactive", but before DOMContentLoaded
+		if (document.readyState !== 'loading' && !(document.readyState === 'interactive' && script.defer)) {
+			return Promise.resolve();
+		}
+		return new Promise(function (resolve) {
+			var done = function () {
+				// after the other listeners, which may set options too
+				setTimeout(resolve, 0);
+			};
+			document.addEventListener('DOMContentLoaded', done);
+			// a script inserted later with "defer" may have missed DOMContentLoaded
+			document.addEventListener('readystatechange', function () {
+				if (document.readyState === 'complete') {
+					done();
+				}
+			});
 		});
 	}
 
 	function start() {
 		// resolve vendored libraries relative to this file, so it also works
 		// when markdown-pages.js is loaded from another directory or a CDN
-		var base = new URL('.', document.currentScript.src);
+		var script = document.currentScript;
+		var base = new URL('.', script.src);
 		var vendor = function (path) {
 			return new URL('assets/vendor/' + path, base).href;
 		};
 		MarkdownPages.baseUrl = base.href;
 
-		MarkdownPages.ready = Promise.all([
+		libraries = Promise.all([
 			loadScript(vendor('showdown/showdown.min.js')),
 			loadScript(vendor('dompurify/purify.min.js')),
 			loadScript(vendor('showdown-forms/showdown-forms.js')),
 		]).then(function () {
 			setupForms(global.showdownForms);
-			var onDom = document.readyState === 'loading'
-				? new Promise(function (resolve) { document.addEventListener('DOMContentLoaded', resolve); })
-				: Promise.resolve();
-			return onDom;
-		}).then(function () {
+		});
+		// reported below, also when loading fails before the page is parsed
+		libraries.catch(function () {});
+
+		MarkdownPages.ready = whenDomReady(script).then(function () {
 			// options are read now, so they can be set by any script before DOMContentLoaded
 			selectLanguage();
+			if (document.querySelector('[data-mdp-menu]')) {
+				loadMenu();
+			}
 			return Promise.all([
+				libraries,
 				renderMain(resolvePage(global.location.search)),
 				renderRegion('header.md', 'header'),
 				renderRegion('footer.md', 'footer'),
-				applyStaticMenus(),
+				libraries.then(applyStaticMenus),
 			]);
 		}).catch(function (error) {
 			console.error('markdown-pages.js:', error);

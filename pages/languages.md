@@ -6,7 +6,7 @@ Language support is **off** unless `MarkdownPages.languages` is set. Without it,
 
 ## Setup
 
-List the languages after `markdown-pages.js` has loaded, before the page is rendered (e.g. in a script directly after it in `<head>`, or in `assets/user-scripts.js` at the end of `<body>`):
+List the languages after `markdown-pages.js` has loaded, before the page is rendered (in a script directly after it in `<head>`, with `defer` if `markdown-pages.js` has it):
 
 ```javascript
 MarkdownPages.languages = ['en-GB', 'de']; // first entry = default language

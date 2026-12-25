@@ -14,8 +14,8 @@ The editor is not loaded by default. Add its two files to `index.html`, the scri
 
 ```html
 <link rel="stylesheet" href="assets/vendor/markdown-pages-editor/markdown-pages-editor.css">
-<script src="markdown-pages.js"></script>
-<script src="assets/vendor/markdown-pages-editor/markdown-pages-editor.js"></script>
+<script defer src="markdown-pages.js"></script>
+<script defer src="assets/vendor/markdown-pages-editor/markdown-pages-editor.js"></script>
 ```
 
 Then create an editor from a script (scripts in Markdown files are removed by the sanitizer):

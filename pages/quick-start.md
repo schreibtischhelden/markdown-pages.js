@@ -32,7 +32,7 @@ markdown-pages.js turns a folder of Markdown files into a website – without a 
 	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 	<title>My site</title>
 	<link rel="stylesheet" href="assets/user-styles.css">
-	<script src="markdown-pages.js"></script>
+	<script defer src="markdown-pages.js"></script>
 </head>
 <body>
 	<header></header>
@@ -45,13 +45,32 @@ markdown-pages.js turns a folder of Markdown files into a website – without a 
 
 `markdown-pages.js` loads its libraries from `assets/vendor/` **relative to its own location**, so keep both together.
 
+With `defer`, the browser does not wait for the script while it reads the page. A script of your own that sets [options](?page=api) needs `defer` too and comes after `markdown-pages.js`:
+
+```html
+<script defer src="markdown-pages.js"></script>
+<script defer src="assets/site.js"></script>
+```
+
+Without `defer` on `markdown-pages.js`, everything works as before.
+
+### Faster loading
+
+The browser learns about the three libraries only from `markdown-pages.js`. On slow connections, the page appears sooner if `<head>` names them:
+
+```html
+<link rel="preload" as="script" href="assets/vendor/showdown/showdown.min.js">
+<link rel="preload" as="script" href="assets/vendor/dompurify/purify.min.js">
+<link rel="preload" as="script" href="assets/vendor/showdown-forms/showdown-forms.js">
+```
+
 ### Alternative: load from a CDN
 
 Every release is tagged (current: `v2.5.2`, see [Releases](https://github.com/schreibtischhelden/markdown-pages.js/releases)), so the files can also be loaded from jsDelivr instead of copying them. The libraries are then loaded from the same CDN folder:
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/schreibtischhelden/markdown-pages.js@v2.5.2/assets/user-styles.css">
-<script src="https://cdn.jsdelivr.net/gh/schreibtischhelden/markdown-pages.js@v2.5.2/markdown-pages.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/schreibtischhelden/markdown-pages.js@v2.5.2/markdown-pages.js"></script>
 <!-- at the end of <body>: -->
 <script src="https://cdn.jsdelivr.net/gh/schreibtischhelden/markdown-pages.js@v2.5.2/assets/user-scripts.js"></script>
 ```

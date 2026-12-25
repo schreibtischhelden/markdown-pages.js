@@ -43,6 +43,7 @@ body > header.docs-header {
     z-index: 20;
     margin: 0;
     padding: 0 !important;
+    min-height: var(--docs-header-height); /* also before header.md is loaded */
     background: var(--docs-primary);
     color: var(--docs-primary-contrast);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
@@ -241,6 +242,11 @@ body > header.docs-header a:focus, body > header.docs-header button:focus {
     max-width: 1440px;
     margin: 0 auto;
     padding: 0 24px;
+}
+
+/* until the page is loaded, the footer stays below the window */
+.docs-layout:has(main:empty) {
+    min-height: 100vh;
 }
 
 .docs-sidebar {

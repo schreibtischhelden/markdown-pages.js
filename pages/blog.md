@@ -29,7 +29,7 @@ Add the library as a submodule and create `index.html` as described in [Use in o
 ```html
 <!-- in <head>, after user-styles.css and markdown-pages.js -->
 <link rel="stylesheet" href="assets/site.css">
-<script src="assets/site.js"></script>
+<script defer src="assets/site.js"></script>
 <!-- at the end of <body>: the search -->
 <script src="lib/markdown-pages/assets/docs.js"></script>
 ```
