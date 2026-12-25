@@ -70,11 +70,21 @@ function boldCurrentPage() {
 	}
 }
 
+var highlightRequested = false;
+
+// highlight.js is only loaded once a page has a code block
 function highlightCode() {
+	var blocks = document.querySelectorAll('pre code:not(.hljs)');
 	if (window.hljs) {
-		document.querySelectorAll('pre code:not(.hljs)').forEach(function (block) {
+		blocks.forEach(function (block) {
 			window.hljs.highlightElement(block);
 		});
+	} else if (blocks.length && !highlightRequested) {
+		highlightRequested = true;
+		var script = document.createElement('script');
+		script.src = new URL('vendor/highlightjs/highlight.min.js', userScriptsBaseUrl).href;
+		script.onload = highlightCode;
+		document.head.appendChild(script);
 	}
 }
 
@@ -100,11 +110,6 @@ document.addEventListener('mdp:rendered', function (event) {
 	main.className = "container";
 	// add ID to main element for skip link
 	main.id = "main";
-
-	var hljsScript = document.createElement('script');
-	hljsScript.src = new URL('vendor/highlightjs/highlight.min.js', userScriptsBaseUrl).href;
-	hljsScript.onload = highlightCode;
-	document.head.appendChild(hljsScript);
 
 	var hlcss = document.createElement('link');
 	hlcss.rel = 'stylesheet';

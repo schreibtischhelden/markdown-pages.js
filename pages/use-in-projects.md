@@ -49,7 +49,7 @@ The paths point into the submodule. `markdown-pages.js` and `user-scripts.js` lo
 	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 	<title>Example docs</title>
 	<link rel="stylesheet" href="lib/markdown-pages/assets/user-styles.css">
-	<script src="lib/markdown-pages/markdown-pages.js"></script>
+	<script defer src="lib/markdown-pages/markdown-pages.js"></script>
 </head>
 <body>
 	<header></header>
@@ -60,7 +60,7 @@ The paths point into the submodule. `markdown-pages.js` and `user-scripts.js` lo
 </html>
 ```
 
-Own styles or scripts go into the project (e.g. `assets/site.css`) and are loaded after the ones from the submodule. Never edit files inside `lib/markdown-pages/` – they are overwritten by the next update.
+Own styles or scripts go into the project (e.g. `assets/site.css`) and are loaded after the ones from the submodule. A script that sets [options](?page=api) needs `defer` like `markdown-pages.js`. Never edit files inside `lib/markdown-pages/` – they are overwritten by the next update.
 
 ### 3. Content
 

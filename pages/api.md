@@ -1,7 +1,7 @@
 
 # JavaScript API
 
-`markdown-pages.js` exposes a global `MarkdownPages` object. Set options from a script that runs **before** the libraries have loaded (e.g. directly after `markdown-pages.js` in `<head>`).
+`markdown-pages.js` exposes a global `MarkdownPages` object. Set options from a script after `markdown-pages.js` that runs before the event `DOMContentLoaded` has ended, e.g. directly after it in `<head>`. If `markdown-pages.js` is loaded with `defer`, that script needs `defer` as well.
 
 ## Options
 

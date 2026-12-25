@@ -18,9 +18,13 @@
 	<link rel="stylesheet" href="assets/docs.css" />
 	<!-- optional Markdown editor, used on the Editor page -->
 	<link rel="stylesheet" href="assets/vendor/markdown-pages-editor/markdown-pages-editor.css" />
+	<!-- the libraries of markdown-pages.js, requested together with it -->
+	<link rel="preload" as="script" href="assets/vendor/showdown/showdown.min.js">
+	<link rel="preload" as="script" href="assets/vendor/dompurify/purify.min.js">
+	<link rel="preload" as="script" href="assets/vendor/showdown-forms/showdown-forms.js">
 	<!---- adding markdown-page.js file ---->
-	<script src="markdown-pages.js"></script>
-	<script src="assets/vendor/markdown-pages-editor/markdown-pages-editor.js"></script>
+	<script defer src="markdown-pages.js"></script>
+	<script defer src="assets/vendor/markdown-pages-editor/markdown-pages-editor.js"></script>
 </head>
 
 <body>
