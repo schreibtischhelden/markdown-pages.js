@@ -16,6 +16,7 @@
 				{ "title": "Menu", "page": "menu" },
 				{ "title": "Languages", "page": "languages" },
 				{ "title": "Tags", "page": "tags" },
+				{ "title": "Blog", "page": "blog" },
 				{ "title": "Forms", "page": "forms" },
 				{ "title": "Editor", "page": "editor" },
 				{ "title": "Styles & scripts", "page": "theming" },

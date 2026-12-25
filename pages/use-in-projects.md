@@ -128,6 +128,10 @@ The "Edit this page" link is set with a meta element in the `<head>` of your `in
 
 Without this element, or with `content=""`, there is no link. Only `https:` URLs and URLs on the same origin (for example relative ones) are accepted; any other value is ignored with a warning in the browser console.
 
+## Blog
+
+A blog needs a small build script in addition, see [Blog](?page=blog).
+
 ## Alternatives
 
 | Way | Updates |
