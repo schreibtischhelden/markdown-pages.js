@@ -50,7 +50,9 @@ The rest is only shown in the post. It is about #baking.
 
 - The first line is the title.
 - `<!--more-->` ends the excerpt. Without it, the home page shows the whole post.
+- Do not write `<!--more-->` in a code block of a post: the script would cut the excerpt there.
 - Do not use headings before `<!--more-->`: on the home page, the titles of the posts are the headings.
+- File names may contain letters without accents, digits, `-`, `_` and `.`. Files with other names are not listed, but they are still published. Keep drafts outside `posts/`.
 
 ## Home page, header and menu
 
@@ -99,7 +101,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZon
 const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function readPost(name) {
-	const markdown = readFileSync(`posts/${name}`, 'utf8').replace(/\r\n/g, '\n');
+	const markdown = readFileSync(`posts/${name}`, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 	const match = /^# +(.+)\n([^]*)$/.exec(markdown);
 	if (!match) {
 		throw new Error(`posts/${name} must start with "# Title"`);
@@ -121,9 +123,13 @@ const link = (post, text) => `<a href="${post.url}">${escapeHtml(text)}</a>`;
 
 const posts = readdirSync('posts').filter((name) => POST_FILE.test(name)).sort().reverse().map(readPost);
 
+if (!existsSync(`${LIB}/markdown-pages.js`)) {
+	throw new Error(`${LIB} is missing, run: git submodule update --init`);
+}
+
 // only what the site needs
 rmSync(OUT, { recursive: true, force: true });
-for (const path of ['index.html', 'header.md', 'footer.md', '404.md', 'assets', 'pages', 'posts', `${LIB}/markdown-pages.js`, `${LIB}/assets`]) {
+for (const path of ['index.html', 'header.md', 'footer.md', '404.md', 'assets', 'pages', 'posts', `${LIB}/markdown-pages.js`, `${LIB}/assets`, `${LIB}/LICENSE`]) {
 	if (existsSync(path)) {
 		cpSync(path, `${OUT}/${path}`, { recursive: true });
 	}
@@ -241,6 +247,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -269,9 +279,11 @@ jobs:
 
 Pull requests are only built. A push to `main` publishes the blog.
 
+Set a custom domain in **Settings → Pages**. With this way of publishing, the files `CNAME` and `.nojekyll` are not needed.
+
 Dependabot keeps the library up to date, see [Use in other projects](?page=use-in-projects#4-dependabot).
 
-> **Automatic merges:** a merge made by a workflow with `GITHUB_TOKEN` starts no other workflow, so the site is not published. Start the deployment in the same step, right after the merge: `gh workflow run pages.yml --ref main`. The job needs the permission `actions: write` for it.
+> **Automatic merges:** a merge made by a workflow with `GITHUB_TOKEN` starts no other workflow, so the site is not published. Start the deployment in the same step, right after the merge: `gh workflow run pages.yml --ref main`. The job needs the permissions `contents: write` and `pull-requests: write` for the merge, and `actions: write` to start the deployment.
 
 ## Atom feed
 

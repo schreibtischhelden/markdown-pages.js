@@ -17,10 +17,15 @@ function example(language, text) {
 	return block[2];
 }
 
-function build(t, posts) {
+function build(t, posts, library = true) {
 	const dir = mkdtempSync(join(tmpdir(), 'mdp-blog-'));
 	t.after(() => rmSync(dir, { recursive: true, force: true }));
 	mkdirSync(join(dir, 'posts'));
+	if (library) {
+		mkdirSync(join(dir, 'lib/markdown-pages'), { recursive: true });
+		writeFileSync(join(dir, 'lib/markdown-pages/markdown-pages.js'), '');
+		writeFileSync(join(dir, 'lib/markdown-pages/LICENSE'), 'MIT');
+	}
 	writeFileSync(join(dir, 'build.mjs'), example('javascript', 'readdirSync'));
 	writeFileSync(join(dir, 'home.md'), example('markdown', '<!-- posts -->'));
 	writeFileSync(join(dir, 'menu.json'), example('json', 'archive'));
@@ -35,7 +40,7 @@ test('blog example: home page, archive, posts and menu', (t) => {
 	// Act
 	const read = build(t, {
 		'2027-01-05-hello-world.md': example('markdown', '# Hello world'),
-		'2027-02-01-b.md': '# A < B & $&\r\n\r\nShort.\r\n',
+		'2027-02-01-b.md': '\uFEFF# A < B & $&\r\n\r\nShort.\r\n',
 		'draft.md': 'not a post',
 	});
 
@@ -51,6 +56,8 @@ test('blog example: home page, archive, posts and menu', (t) => {
 	assert.match(read('pages/archive.md'), /{{tags}}[^]*<time datetime="2027-01-05">5 January 2027<\/time> <a href="\?posts=2027-01-05-hello-world">Hello world</);
 	assert.match(read('posts/2027-01-05-hello-world.md'), /^# Hello world\n\n<p><time[^]*#baking/);
 
+	assert.equal(read('lib/markdown-pages/LICENSE'), 'MIT');
+
 	const [homeItem, archive] = JSON.parse(read('menu.json')).main;
 	assert.equal(homeItem.search, false);
 	assert.equal(archive.search, false);
@@ -62,4 +69,8 @@ test('blog example: home page, archive, posts and menu', (t) => {
 
 test('blog example: a post without a title stops the build', (t) => {
 	assert.throws(() => build(t, { '2027-01-05-x.md': 'no title' }), /must start with/);
+});
+
+test('blog example: a missing submodule stops the build', (t) => {
+	assert.throws(() => build(t, {}, false), /git submodule update --init/);
 });
