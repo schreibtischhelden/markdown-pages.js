@@ -123,9 +123,12 @@ class FakeNode {
 		this.attributes = {};
 		this.dataset = {};
 		this.listeners = {};
+		this.style = {};
 		this.ownText = '';
 	}
 	setAttribute(name, value) { this.attributes[name] = String(value); }
+	getAttribute(name) { return name in this.attributes ? this.attributes[name] : null; }
+	removeAttribute(name) { delete this.attributes[name]; }
 	addEventListener(type, listener) { this.listeners[type] = listener; }
 	appendChild(child) { this.childNodes.push(child); return child; }
 	get textContent() { return this.ownText + this.childNodes.map((child) => child.textContent).join(''); }
@@ -139,11 +142,13 @@ class FakeNode {
 }
 
 // Types query into the search and returns the snippets of the results
-async function searchFor(query, markdown, page = {}) {
+async function searchFor(query, markdown, page = {}, inspect = () => {}) {
 	const input = new FakeNode('input');
+	const body = new FakeNode('body');
 	input.parentNode = new FakeNode('form');
 	const listeners = {};
 	const document = {
+		body,
 		getElementById() { return input; },
 		createElement(tag) { return new FakeNode(tag); },
 		createTextNode(text) { const node = new FakeNode('#text'); node.textContent = text; return node; },
@@ -162,6 +167,7 @@ async function searchFor(query, markdown, page = {}) {
 	input.value = query;
 	input.listeners.input();
 	await new Promise((resolve) => setTimeout(resolve, 0));
+	inspect({ input, status: body.childNodes[0] });
 	const snippets = [];
 	(function collect(node) {
 		if (node.className === 'docs-result-snippet') {
@@ -195,4 +201,18 @@ test('search: Markdown characters are removed, unknown entities stay', async () 
 test('search: pages with search false are left out', async () => {
 	assert.equal((await searchFor('text', 'some text', { search: true })).length, 1);
 	assert.equal((await searchFor('text', 'some text', { search: false })).length, 0);
+});
+
+test('search: the number of results is announced and the first one is active', async () => {
+	await searchFor('salt', 'Salt and pepper', {}, ({ input, status }) => {
+		assert.equal(status.getAttribute('role'), 'status');
+		assert.equal(status.textContent, '1 result');
+		assert.equal(input.getAttribute('role'), 'combobox');
+		assert.equal(input.getAttribute('aria-expanded'), 'true');
+		assert.equal(input.getAttribute('aria-activedescendant'), 'docs-search-results-0');
+	});
+	await searchFor('sugar', 'Salt and pepper', {}, ({ input, status }) => {
+		assert.equal(status.textContent, 'No results for "sugar"');
+		assert.equal(input.getAttribute('aria-activedescendant'), null);
+	});
 });

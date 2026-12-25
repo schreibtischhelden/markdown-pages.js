@@ -17,7 +17,7 @@
 | `languages`, `detectLanguage`, `rememberLanguage`, `languageNames` | `[]`, `false`, `false`, `{}` | Translated pages, header, footer and menu, see [Languages](?page=languages). Off unless `languages` is set |
 | `tags` | `false` | `#tag` in the text links to a list of all pages with that tag, see [Tags](?page=tags). `{ numeric: true }` also takes purely numeric ones such as `#12` |
 | `tagLabels` | `{ list: 'Tags', empty: 'No pages with this tag.' }` | Accessible name of the tag overview and the text of a tag page without pages |
-| `enlargeLabels` | `{ table: 'Enlarge table', image: 'Enlarge image', close: 'Close' }` | Accessible names (and tooltips) of the buttons that show a table or image [enlarged](?page=writing-pages#enlarge-tables-and-images) and of the close button of that view |
+| `enlargeLabels` | `{ table: 'Enlarge table', image: 'Enlarge image', close: 'Close', scroll: 'Scrollable table' }` | Accessible names (and tooltips) of the buttons that show a table or image [enlarged](?page=writing-pages#enlarge-tables-and-images) and of the close button of that view; `scroll` names a table that scrolls sideways |
 | `enlargeMinSize` | `{ width: 96, height: 64 }` | Images shown smaller than this (in pixels) get no enlarge button – icons and badges stay as they are |
 | `tocDelay` | `50` | Milliseconds a live table of contents (`data-mdp-toc-live`) waits after the last change of `<main>` before it is rebuilt |
 | `formsOptions` | `{ idPrefix: 'mdp-form', dataPrefix: 'mdp' }` | Options for [showdown-forms](https://github.com/schreibtischhelden/showdown-forms) |

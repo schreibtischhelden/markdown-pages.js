@@ -44,10 +44,10 @@ Fork this repository (or copy `index.html`, `markdown-pages.js` and `assets/`), 
 
 ## Documentation
 
-| | |
+| Section | Pages |
 | :--- | :--- |
 | **Getting started** | [Quick start](?page=quick-start) · [Deployment](?page=deployment) · [Use in other projects](?page=use-in-projects) |
-| **Usage** | [Writing pages](?page=writing-pages) · [Menu](?page=menu) · [Languages](?page=languages) · [Forms](?page=forms) · [Editor](?page=editor) · [Styles & scripts](?page=theming) · [Markdown showcase](?page=sample-page) |
+| **Usage** | [Writing pages](?page=writing-pages) · [Menu](?page=menu) · [Languages](?page=languages) · [Tags](?page=tags) · [Blog](?page=blog) · [Forms](?page=forms) · [Editor](?page=editor) · [Styles & scripts](?page=theming) · [Markdown showcase](?page=sample-page) |
 | **Reference** | [JavaScript API](?page=api) · [Security](?SECURITY) · [Releases](https://github.com/schreibtischhelden/markdown-pages.js/releases) |
 | **Project** | [Development](?page=development) |
 

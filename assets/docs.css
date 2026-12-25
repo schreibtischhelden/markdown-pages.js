@@ -9,6 +9,10 @@
 :root {
     --docs-primary: #0c6a8a;
     --docs-primary-contrast: #ffffff;
+    /* readable on the grey of the footer, quotes and selected results, too */
+    --docs-text: #373c44;
+    --docs-muted-text: #59606e;
+    --docs-link: #0a6480;
     --docs-header-height: 56px;
     --docs-sidebar-width: 260px;
     --docs-content-width: 820px;
@@ -16,6 +20,9 @@
 
 [data-theme="dark"] {
     --docs-primary: #0e4f66;
+    --docs-text: #c2c7d0;
+    --docs-muted-text: #a4acba;
+    --docs-link: #13b1e5;
 }
 
 html {
@@ -121,6 +128,11 @@ body > header.docs-header {
     fill: currentColor;
 }
 
+/* the bar is dark in both themes */
+body > header.docs-header a:focus, body > header.docs-header button:focus {
+    outline-color: #ffffff;
+}
+
 /* search */
 .docs-search {
     position: relative;
@@ -133,7 +145,7 @@ body > header.docs-header {
     margin: 0;
     padding: 0 12px 0 36px;
     border: 0;
-    background: rgba(255, 255, 255, 0.15) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z'/%3E%3C/svg%3E") no-repeat 10px center / 18px;
+    background: rgba(255, 255, 255, 0.1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z'/%3E%3C/svg%3E") no-repeat 10px center / 18px;
     color: var(--docs-primary-contrast);
     font-size: 0.9rem;
 }
@@ -145,7 +157,8 @@ body > header.docs-header {
 }
 
 .docs-search input[type="search"]::placeholder {
-    color: rgba(255, 255, 255, 0.8);
+    color: #ffffff;
+    opacity: 1;
 }
 
 .docs-search input[type="search"]:focus {
@@ -180,7 +193,7 @@ body > header.docs-header {
 .docs-search-results a {
     display: block;
     padding: 8px 14px;
-    color: var(--pico-color) !important;
+    color: var(--docs-text) !important;
     text-decoration: none !important;
 }
 
@@ -197,14 +210,14 @@ body > header.docs-header {
 .docs-search-results .docs-result-section {
     display: block;
     font-size: 0.75rem;
-    color: var(--pico-muted-color);
+    color: var(--docs-muted-text);
 }
 
 .docs-search-results .docs-result-snippet {
     display: block;
     font-size: 0.8rem;
     line-height: 1.4;
-    color: var(--pico-muted-color);
+    color: var(--docs-muted-text);
 }
 
 .docs-search-results mark {
@@ -443,7 +456,11 @@ body > footer {
 body > footer p {
     margin: 0;
     font-size: 0.8rem;
-    color: var(--pico-muted-color);
+    color: var(--docs-muted-text);
+}
+
+:root body > footer p a, :root .docs-content main blockquote a {
+    color: var(--docs-link);
 }
 
 /* ------------------------------------------------------------ responsive */
@@ -470,11 +487,13 @@ body > footer p {
         background: var(--pico-background-color);
         box-shadow: 2px 0 12px rgba(0, 0, 0, 0.25);
         transform: translateX(-105%);
-        transition: transform 0.2s ease;
+        visibility: hidden; /* no focus on links of the closed menu */
+        transition: transform 0.2s ease, visibility 0.2s;
     }
 
     body.docs-nav-open .docs-sidebar {
         transform: none;
+        visibility: visible;
     }
 
     .docs-repo span, .docs-brand-name {
