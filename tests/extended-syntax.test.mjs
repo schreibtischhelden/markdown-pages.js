@@ -221,3 +221,12 @@ test('long URLs with much punctuation are processed quickly', () => {
 	convert('https://example.org/' + ')'.repeat(50000) + ' ' + 'https://example.org/x '.repeat(2000));
 	assert.ok(Date.now() - start < 2000);
 });
+
+test('footnotes: ids may be names of object properties', () => {
+	for (const id of ['hasOwnProperty', 'constructor', 'toString']) {
+		const html = convert(`Text[^${id}]\n\n[^${id}]: The note.`);
+		assert.match(html, new RegExp(`<a href="#fn-${id}" id="fnref-${id}">1</a>`));
+		assert.match(html, /The note\./);
+	}
+	assert.match(convert('Text[^constructor]'), /Text\[\^constructor\]/);
+});
