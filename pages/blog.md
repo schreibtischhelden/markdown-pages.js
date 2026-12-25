@@ -181,13 +181,15 @@ The search comes from `docs.js`. Its styles are part of the documentation theme,
 ```css
 .docs-search {
     position: relative;
-    max-width: 16rem;
+    display: flex;
+    width: 16rem;
     margin: 0 auto;
 }
 
 .docs-search-results {
     position: absolute;
     z-index: 10;
+    top: calc(100% + 0.4rem);
     left: 50%;
     transform: translateX(-50%);
     width: min(30rem, calc(100vw - 2rem));
