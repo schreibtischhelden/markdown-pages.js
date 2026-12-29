@@ -237,3 +237,30 @@ test('loadTags leaves out pages with "tags" or "search" false and does not load 
 	assert.deepEqual(tags.map((entry) => [entry.tag, entry.pages.map((page) => page.title)]), [['bar', ['Again']], ['foo', ['Post', 'Again']]]);
 	assert.deepEqual(requested, ['menu.json', 'pages/post.md', 'pages/hidden.md']);
 });
+
+test('"+" belongs to a tag at its end only', async (t) => {
+	const cases = [
+		['#C++ and #Disney+.', ['c++', 'disney+']],
+		['#DS918+ #ds918', ['ds918+', 'ds918']],
+		['#foo+bar #foo++bar #foo+-x #foo+_x', ['foo', 'foo', 'foo', 'foo']],
+		['#+ #++foo #12+', []],
+	];
+	for (const [value, expected] of cases) {
+		await t.test(value, () => assert.deepEqual(names(load(), value), expected));
+	}
+	assert.deepEqual(names(load({ numeric: true }), '#12+'), ['12+']);
+	assert.deepEqual(plain(load().findTags('a #C++, b')), [{ index: 2, length: 4, tag: 'c++' }]);
+});
+
+test('requestedTag takes "+" encoded and typed by hand', () => {
+	for (const search of ['?tag=c%2B%2B', '?tag=c++', '?tag=C++&lang=de']) {
+		assert.equal(load().requestedTag(search, ['en', 'de']), 'c++', search);
+	}
+	assert.equal(load().requestedTag('?tag=foo bar'), null);
+});
+
+test('findTags is fast on many "+"', () => {
+	const start = Date.now();
+	load().findTags('#a' + '+'.repeat(200000) + 'b ' + '#a+b'.repeat(50000) + ' #a+'.repeat(50000));
+	assert.ok(Date.now() - start < 1000);
+});

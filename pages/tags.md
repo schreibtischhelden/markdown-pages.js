@@ -13,8 +13,9 @@ MarkdownPages.tags = true;
 | Markdown | Result |
 | :--- | :--- |
 | `#recipe`, `#Äpfel`, `#v2`, `#2026-review` | Tags: letters, digits, `-` and `_`, at the start of a line or after a space |
+| `#C++`, `#Disney+` | Tags: `+` is allowed at the end. In `#foo+bar`, the tag is `#foo` |
 | `#Recipe` and `#recipe` | The same tag |
-| `#12` | Text. Purely numeric tags often mean something else (issue numbers, ranks), `MarkdownPages.tags = { numeric: true };` allows them |
+| `#12`, `#12+` | Text. Purely numeric tags often mean something else (issue numbers, ranks), `MarkdownPages.tags = { numeric: true };` allows them |
 | `\#recipe` | Text |
 | `# Recipe` | A heading, because of the space |
 
