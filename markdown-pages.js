@@ -279,11 +279,12 @@
 	MarkdownPages.tagLabels = { list: 'Tags', empty: 'No pages with this tag.' };
 
 	var MAX_TAG_LENGTH = 100;
-	// letters (with combining marks), digits, "_" and "-", ends with a letter or digit
-	var TAG_NAME = '[\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N}_-]*[\\p{L}\\p{M}\\p{N}])?';
+	// letters (with combining marks), digits, "_" and "-", ends with a letter or
+	// digit; "+" only after that, as in "c++", so that "#foo+bar" stays "foo"
+	var TAG_NAME = '[\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N}_-]*[\\p{L}\\p{M}\\p{N}])?(?:\\++(?![\\p{L}\\p{M}\\p{N}_+-]))?';
 	var TAG = new RegExp('^' + TAG_NAME + '$', 'u');
 	var TAG_IN_TEXT = new RegExp('(^|\\s)#(' + TAG_NAME + ')', 'gu');
-	var NUMERIC_TAG = new RegExp('^\\p{N}+$', 'u');
+	var NUMERIC_TAG = new RegExp('^\\p{N}+\\+*$', 'u');
 	var ESCAPED_TAG = /\\([\\#])/g;
 	// marks "\#" until the HTML is there, where the backslash is gone
 	var TAG_MARK = '\u0003';
@@ -324,7 +325,8 @@
 			params.delete('lang');
 		}
 		var first = params.entries().next().value;
-		return first && first[0] === 'tag' ? normalizeTag(first[1]) : null;
+		// "+" in a query is read as a space, which no tag contains
+		return first && first[0] === 'tag' ? normalizeTag(first[1].replace(/ /g, '+')) : null;
 	}
 
 	/**
